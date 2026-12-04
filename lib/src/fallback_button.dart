@@ -273,6 +273,10 @@ class FallbackLocationButton extends StatelessWidget {
 /// use one. The fill, the outline, the state layer, the corner radius it takes
 /// while pressed and the typography of its label all follow Material 3, which
 /// is what the system button on Android follows.
+///
+/// A press does not spread an ink ripple. Material drew that with a fragment
+/// shader that has left the SDK along with it, and the press feedback of the
+/// system button is the corner radius, which this button takes.
 class _FallbackButtonSurface extends StatefulWidget {
   const _FallbackButtonSurface({
     required this.onPressed,
@@ -372,7 +376,8 @@ class _FallbackButtonSurfaceState extends State<_FallbackButtonSurface>
       return null;
     }
     // A key press has no beginning and end to follow, so the button shows
-    // that it was pressed for a moment.
+    // that it was pressed for a moment. The moment outlasts the tap that
+    // disables the button, so that the key press is answered at all.
     _setPressed(true);
     _keyboardPress?.cancel();
     _keyboardPress = Timer(_keyboardPressDuration, () {

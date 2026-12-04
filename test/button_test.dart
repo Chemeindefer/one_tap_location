@@ -11,6 +11,7 @@ import 'dart:ui' show ImageFilter;
 // ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 // The design libraries left the SDK for packages that need Flutter 3.47,
 // and this package supports Flutter 3.44. The package itself imports
 // neither of them; this is an application, or a test that builds one.
@@ -2465,6 +2466,64 @@ void main() {
       }
 
       expect(await look(themed), await look(plain));
+    }, variant: onAndroid);
+
+    testWidgets('lights a state layer under a pointer', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        buildButton(
+          style: const OneTapLocationButtonStyle(
+            foregroundColor: Color(0xFF102030),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(fallbackStateLayer(tester), isNull);
+
+      final TestGesture mouse = await tester.createGesture(
+        kind: PointerDeviceKind.mouse,
+      );
+      await mouse.addPointer();
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(tester.getCenter(find.byType(OneTapLocationButton)));
+      await tester.pumpAndSettle();
+
+      expect(
+        fallbackStateLayer(tester)!.color,
+        isSameColorAs(const Color(0xFF102030).withValues(alpha: 0.08)),
+      );
+
+      final TestGesture press = await tester.startGesture(
+        tester.getCenter(find.byType(OneTapLocationButton)),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        fallbackStateLayer(tester)!.color,
+        isSameColorAs(const Color(0xFF102030).withValues(alpha: 0.1)),
+      );
+
+      await press.cancel();
+      await tester.pumpAndSettle();
+    }, variant: onAndroid);
+
+    testWidgets('shows no state layer for a pointer it cannot answer', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(buildButton());
+      await tester.pumpAndSettle();
+      await tapFallbackButton(tester);
+      expect(fallbackOnPressed(tester), isNull);
+
+      final TestGesture mouse = await tester.createGesture(
+        kind: PointerDeviceKind.mouse,
+      );
+      await mouse.addPointer();
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(tester.getCenter(find.byType(OneTapLocationButton)));
+      await tester.pumpAndSettle();
+
+      expect(fallbackStateLayer(tester), isNull);
     }, variant: onAndroid);
 
     testWidgets('follows the brightness of the screen', (

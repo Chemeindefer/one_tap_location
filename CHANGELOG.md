@@ -12,6 +12,11 @@
   which is what the system button on Android follows. Twelve of the fourteen
   pixel references in the test suite were recorded from the Material button
   and are unchanged.
+* A press no longer spreads an ink ripple from where it landed. Material drew
+  that with a fragment shader that has left the SDK along with it. The button
+  answers a press the way the system button does, by taking its pressed
+  corners, and lights a state layer under a pointer and under the keyboard
+  focus.
 * **Breaking.** `backgroundColor` and `foregroundColor`, when null, were the
   `secondaryContainer` and `onSecondaryContainer` of the ambient theme. They
   are now the Material 3 baseline values of those two roles, in their light or
