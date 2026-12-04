@@ -8,7 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:one_tap_location/one_tap_location.dart';
-import 'package:one_tap_location/src/fallback_button.dart' show InsetBorder;
+import 'package:one_tap_location/src/fallback_button.dart'
+    show FallbackLocationButton, InsetBorder;
 import 'package:one_tap_location/src/platform.dart'
     show resetPlatformStateForTesting;
 import 'package:one_tap_location/testing.dart';
@@ -93,7 +94,16 @@ void main() {
   }
 
   VoidCallback? onPressed(WidgetTester tester) {
-    return tester.widget<FilledButton>(find.byType(FilledButton)).onPressed;
+    return tester
+        .widget<GestureDetector>(
+          find
+              .descendant(
+                of: find.byType(FallbackLocationButton),
+                matching: find.byType(GestureDetector),
+              )
+              .first,
+        )
+        .onTap;
   }
 
   Future<void> tap(WidgetTester tester) async {
@@ -264,77 +274,75 @@ void main() {
       expect(platformCalls, isEmpty);
     }, variant: onIOS);
 
-    testWidgets(
-      'a stand-in on iOS that asserts the size the system requires',
-      (WidgetTester tester) async {
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Center(
-              child: SizedBox(
-                height: 48,
-                child: OneTapLocationButton(
-                  onResult: (OneTapLocationResult result) {},
-                ),
+    testWidgets('a stand-in on iOS that asserts the size the system requires', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: SizedBox(
+              height: 48,
+              child: OneTapLocationButton(
+                onResult: (OneTapLocationResult result) {},
               ),
             ),
           ),
-        );
+        ),
+      );
 
-        expect(tester.takeException(), isAssertionError);
-      },
-      variant: onIOS,
-    );
+      expect(tester.takeException(), isAssertionError);
+    }, variant: onIOS);
 
-    testWidgets(
-      'a stand-in with only the iOS properties of the style on iOS',
-      (WidgetTester tester) async {
-        await tester.pumpWidget(
-          buildButton(
-            style: const OneTapLocationButtonStyle(
-              iosIcon: IOSLocationButtonIcon.none,
-              androidStrokeColor: Color(0xFFFFC107),
-              androidStrokeWidth: 2,
-            ),
+    testWidgets('a stand-in with only the iOS properties of the style on iOS', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        buildButton(
+          style: const OneTapLocationButtonStyle(
+            iosIcon: IOSLocationButtonIcon.none,
+            androidStrokeColor: Color(0xFFFFC107),
+            androidStrokeWidth: 2,
           ),
-        );
+        ),
+      );
 
-        Material shape() => tester.widget(
-          find.descendant(
-            of: find.byType(FilledButton),
-            matching: find.byType(Material),
-          ),
-        );
-        final Row content = tester.widget(
-          find.descendant(
-            of: find.byType(FilledButton),
-            matching: find.byType(Row),
-          ),
-        );
-        expect(find.text('Current Location'), findsOneWidget);
-        expect(content.children, hasLength(1));
-        expect(shape().shape, InsetBorder(const RoundedRectangleBorder(), 0));
+      ShapeDecoration shape() =>
+          tester
+                  .widget<DecoratedBox>(
+                    find
+                        .descendant(
+                          of: find.byType(FallbackLocationButton),
+                          matching: find.byType(DecoratedBox),
+                        )
+                        .first,
+                  )
+                  .decoration
+              as ShapeDecoration;
+      final Row content = tester.widget(
+        find.descendant(
+          of: find.byType(FallbackLocationButton),
+          matching: find.byType(Row),
+        ),
+      );
+      expect(find.text('Current Location'), findsOneWidget);
+      expect(content.children, hasLength(1));
+      expect(shape().shape, InsetBorder(const RoundedRectangleBorder(), 0));
 
-        final TestGesture gesture = await tester.startGesture(
-          tester.getCenter(find.byType(OneTapLocationButton)),
-        );
-        await tester.pump();
+      final TestGesture gesture = await tester.startGesture(
+        tester.getCenter(find.byType(OneTapLocationButton)),
+      );
+      await tester.pumpAndSettle();
 
-        expect(shape().shape, InsetBorder(const RoundedRectangleBorder(), 0));
-        await gesture.cancel();
-      },
-      variant: onIOS,
-    );
+      expect(shape().shape, InsetBorder(const RoundedRectangleBorder(), 0));
+      await gesture.cancel();
+    }, variant: onIOS);
 
-    testWidgets(
-      'nothing on other platforms',
-      (WidgetTester tester) async {
-        await tester.pumpWidget(buildButton());
+    testWidgets('nothing on other platforms', (WidgetTester tester) async {
+      await tester.pumpWidget(buildButton());
 
-        expect(tester.getSize(find.byType(OneTapLocationButton)), Size.zero);
-        expect(platformCalls, isEmpty);
-      },
-      variant: TargetPlatformVariant.only(TargetPlatform.linux),
-    );
+      expect(tester.getSize(find.byType(OneTapLocationButton)), Size.zero);
+      expect(platformCalls, isEmpty);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
   });
 
   group('answers a tap', () {
@@ -408,23 +416,21 @@ void main() {
       expect(onPressed(tester), isNotNull);
     }, variant: onAndroid);
 
-    testWidgets(
-      'with progress before a result when access was not granted',
-      (WidgetTester tester) async {
-        final OneTapLocationController controller = OneTapLocationController();
-        addTearDown(controller.dispose);
-        final List<bool> locating = <bool>[];
-        controller.addListener(() => locating.add(controller.isLocating));
-        await tester.pumpWidget(buildButton(controller: controller));
+    testWidgets('with progress before a result when access was not granted', (
+      WidgetTester tester,
+    ) async {
+      final OneTapLocationController controller = OneTapLocationController();
+      addTearDown(controller.dispose);
+      final List<bool> locating = <bool>[];
+      controller.addListener(() => locating.add(controller.isLocating));
+      await tester.pumpWidget(buildButton(controller: controller));
 
-        await tap(tester);
-        location.requests.single.complete(_granted);
-        await tester.pump();
+      await tap(tester);
+      location.requests.single.complete(_granted);
+      await tester.pump();
 
-        expect(locating, <bool>[true, false]);
-      },
-      variant: onAndroid,
-    );
+      expect(locating, <bool>[true, false]);
+    }, variant: onAndroid);
 
     testWidgets('with a denial after access was granted', (
       WidgetTester tester,
@@ -668,7 +674,7 @@ void main() {
       await tester.pumpWidget(buildButton());
 
       expect(platformCalls, <String>['one_tap_location getAvailability']);
-      expect(find.byType(FilledButton), findsNothing);
+      expect(find.byType(FallbackLocationButton), findsNothing);
     }, variant: onAndroid);
   });
 

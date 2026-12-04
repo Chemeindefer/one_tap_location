@@ -2,11 +2,11 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-// Pixel reference for the fallback button. The cases that pass explicit
-// colors must not change when the button stops depending on Material; the
-// cases that rely on an ambient theme are expected to.
+// Pixel reference for the fallback button. Every case here was recorded while
+// the button was still built from a Material filled button, and still comes
+// out the same now that it is drawn without one.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:one_tap_location/one_tap_location.dart';
 import 'package:one_tap_location/src/fallback_button.dart';
@@ -19,14 +19,10 @@ const Color _foreground = Color(0xFFFFF7ED);
 Widget _harness(
   Widget child, {
   required Size size,
-  ThemeData? theme,
   TextDirection textDirection = TextDirection.ltr,
   Brightness platformBrightness = Brightness.light,
 }) {
-  Widget tree = SizedBox.fromSize(size: size, child: child);
-  if (theme != null) {
-    tree = Theme(data: theme, child: tree);
-  }
+  final Widget tree = SizedBox.fromSize(size: size, child: child);
   return MediaQuery(
     data: MediaQueryData(platformBrightness: platformBrightness),
     child: Directionality(
@@ -50,7 +46,6 @@ void main() {
     String name,
     Widget child, {
     required Size size,
-    ThemeData? theme,
     TextDirection textDirection = TextDirection.ltr,
     Brightness platformBrightness = Brightness.light,
   }) async {
@@ -58,13 +53,15 @@ void main() {
       _harness(
         child,
         size: size,
-        theme: theme,
         textDirection: textDirection,
         platformBrightness: platformBrightness,
       ),
     );
     await tester.pumpAndSettle();
-    await expectLater(find.byKey(_boundary), matchesGoldenFile('goldens/$name.png'));
+    await expectLater(
+      find.byKey(_boundary),
+      matchesGoldenFile('goldens/$name.png'),
+    );
   }
 
   FallbackLocationButton button({
@@ -83,7 +80,7 @@ void main() {
     );
   }
 
-  group('explicit colors (must not change)', () {
+  group('colors given by the style', () {
     testWidgets('small stadium with label', (WidgetTester tester) async {
       await golden(
         tester,
@@ -269,30 +266,22 @@ void main() {
     });
   });
 
-  group('ambient theme (expected to change)', () {
-    testWidgets('no theme at all', (WidgetTester tester) async {
-      await golden(tester, 'theme_absent', button(), size: const Size(220, 56));
-    });
-
-    testWidgets('light theme with a custom seed', (WidgetTester tester) async {
+  group('colors the button chooses for itself', () {
+    testWidgets('a light screen', (WidgetTester tester) async {
       await golden(
         tester,
-        'theme_custom_light',
+        'default_colors_light',
         button(),
         size: const Size(220, 56),
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF00695C)),
-        ),
       );
     });
 
-    testWidgets('dark theme', (WidgetTester tester) async {
+    testWidgets('a dark screen', (WidgetTester tester) async {
       await golden(
         tester,
-        'theme_dark',
+        'default_colors_dark',
         button(),
         size: const Size(220, 56),
-        theme: ThemeData(brightness: Brightness.dark),
         platformBrightness: Brightness.dark,
       );
     });

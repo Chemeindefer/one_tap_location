@@ -31,3 +31,6 @@ pubspec.lock
 .flutter-plugins-dependencies
 /build/
 /coverage/
+
+# Golden failure artifacts
+test/failures/

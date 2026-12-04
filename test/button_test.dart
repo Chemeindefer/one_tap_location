@@ -11,9 +11,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:one_tap_location/one_tap_location.dart';
-import 'package:one_tap_location/src/fallback_button.dart' show InsetBorder;
+import 'package:one_tap_location/src/fallback_button.dart'
+    show FallbackLocationButton, InsetBorder;
 import 'package:one_tap_location/src/platform.dart'
     show resetPlatformStateForTesting;
+
+/// The Material 3 baseline secondary container, which the fallback button
+/// draws when the style names no colors.
+const Color _defaultBackground = Color(0xFFE8DEF8);
+const Color _defaultForeground = Color(0xFF4A4458);
 
 const MethodChannel _pluginChannel = MethodChannel('one_tap_location');
 const StandardMethodCodec _methodCodec = StandardMethodCodec();
@@ -261,47 +267,43 @@ void main() {
     );
   }
 
-  testWidgets(
-    'renders nothing on platforms without a system button',
-    (WidgetTester tester) async {
-      await tester.pumpWidget(buildButton());
-      await tester.pumpAndSettle();
+  testWidgets('renders nothing on platforms without a system button', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(buildButton());
+    await tester.pumpAndSettle();
 
-      expect(measureCalls, isEmpty);
-      expect(createCalls, isEmpty);
-      expect(tester.getSize(find.byType(OneTapLocationButton)), Size.zero);
-    },
-    variant: TargetPlatformVariant.only(TargetPlatform.linux),
-  );
+    expect(measureCalls, isEmpty);
+    expect(createCalls, isEmpty);
+    expect(tester.getSize(find.byType(OneTapLocationButton)), Size.zero);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
-  testWidgets(
-    'asserts that a controller is attached to one button',
-    (WidgetTester tester) async {
-      final OneTapLocationController controller = OneTapLocationController();
-      addTearDown(controller.dispose);
+  testWidgets('asserts that a controller is attached to one button', (
+    WidgetTester tester,
+  ) async {
+    final OneTapLocationController controller = OneTapLocationController();
+    addTearDown(controller.dispose);
 
-      await tester.pumpWidget(
-        Directionality(
-          textDirection: TextDirection.ltr,
-          child: Column(
-            children: <Widget>[
-              OneTapLocationButton(
-                controller: controller,
-                onResult: (OneTapLocationResult result) {},
-              ),
-              OneTapLocationButton(
-                controller: controller,
-                onResult: (OneTapLocationResult result) {},
-              ),
-            ],
-          ),
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Column(
+          children: <Widget>[
+            OneTapLocationButton(
+              controller: controller,
+              onResult: (OneTapLocationResult result) {},
+            ),
+            OneTapLocationButton(
+              controller: controller,
+              onResult: (OneTapLocationResult result) {},
+            ),
+          ],
         ),
-      );
+      ),
+    );
 
-      expect(tester.takeException(), isAssertionError);
-    },
-    variant: TargetPlatformVariant.only(TargetPlatform.linux),
-  );
+    expect(tester.takeException(), isAssertionError);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
   testWidgets('forwards progress, results and diagnostics', (
     WidgetTester tester,
@@ -409,28 +411,26 @@ void main() {
     expect(controller.isLocating, isTrue);
   }, variant: onMobile);
 
-  testWidgets(
-    'resets the location progress of a button that is recreated',
-    (WidgetTester tester) async {
-      final OneTapLocationController controller = OneTapLocationController();
-      addTearDown(controller.dispose);
-      await tester.pumpWidget(buildButton(controller: controller));
-      await tester.pumpAndSettle();
-      await sendFromView(createdViewIds.single, 'onLocating');
+  testWidgets('resets the location progress of a button that is recreated', (
+    WidgetTester tester,
+  ) async {
+    final OneTapLocationController controller = OneTapLocationController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(buildButton(controller: controller));
+    await tester.pumpAndSettle();
+    await sendFromView(createdViewIds.single, 'onLocating');
 
-      await tester.pumpWidget(
-        buildButton(
-          controller: controller,
-          wrap: (Widget button) => Align(child: button),
-        ),
-      );
-      await tester.pumpAndSettle();
+    await tester.pumpWidget(
+      buildButton(
+        controller: controller,
+        wrap: (Widget button) => Align(child: button),
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      expect(tester.takeException(), isNull);
-      expect(controller.isLocating, isFalse);
-    },
-    variant: onMobile,
-  );
+    expect(tester.takeException(), isNull);
+    expect(controller.isLocating, isFalse);
+  }, variant: onMobile);
 
   testWidgets('accepts a controller that moves to a replacement button', (
     WidgetTester tester,
@@ -665,27 +665,25 @@ void main() {
       ]);
     }, variant: onIOS);
 
-    testWidgets(
-      'keeps the system button when only Android properties change',
-      (WidgetTester tester) async {
-        await tester.pumpWidget(buildButton());
-        await tester.pumpAndSettle();
+    testWidgets('keeps the system button when only Android properties change', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(buildButton());
+      await tester.pumpAndSettle();
 
-        await tester.pumpWidget(
-          buildButton(
-            style: const OneTapLocationButtonStyle(
-              androidLabel: AndroidLocationButtonLabel.none,
-            ),
+      await tester.pumpWidget(
+        buildButton(
+          style: const OneTapLocationButtonStyle(
+            androidLabel: AndroidLocationButtonLabel.none,
           ),
-        );
-        await tester.pumpAndSettle();
+        ),
+      );
+      await tester.pumpAndSettle();
 
-        expect(measureCalls, hasLength(1));
-        expect(createdViewIds, hasLength(1));
-        expect(callsTo('setStyle'), isEmpty);
-      },
-      variant: onIOS,
-    );
+      expect(measureCalls, hasLength(1));
+      expect(createdViewIds, hasLength(1));
+      expect(callsTo('setStyle'), isEmpty);
+    }, variant: onIOS);
 
     testWidgets('reports a measurement that fails', (
       WidgetTester tester,
@@ -842,24 +840,22 @@ void main() {
       expect(tester.getSize(find.byType(UiKitView)), const Size(205, 52));
     }, variant: onIOS);
 
-    testWidgets(
-      'asserts that the parent allows the size the system requires',
-      (WidgetTester tester) async {
-        await tester.pumpWidget(buildButton(key: const ValueKey<int>(1)));
-        await tester.pumpAndSettle();
+    testWidgets('asserts that the parent allows the size the system requires', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(buildButton(key: const ValueKey<int>(1)));
+      await tester.pumpAndSettle();
 
-        await tester.pumpWidget(
-          buildButton(
-            key: const ValueKey<int>(2),
-            wrap: (Widget button) =>
-                Center(child: SizedBox(height: 48, child: button)),
-          ),
-        );
+      await tester.pumpWidget(
+        buildButton(
+          key: const ValueKey<int>(2),
+          wrap: (Widget button) =>
+              Center(child: SizedBox(height: 48, child: button)),
+        ),
+      );
 
-        expect(tester.takeException(), isAssertionError);
-      },
-      variant: onIOS,
-    );
+      expect(tester.takeException(), isAssertionError);
+    }, variant: onIOS);
 
     testWidgets('renders nothing where the system button ignores taps', (
       WidgetTester tester,
@@ -1215,67 +1211,63 @@ void main() {
       variant: onAndroid,
     );
 
-    testWidgets(
-      'hides the system button under content that receives taps',
-      (WidgetTester tester) async {
-        Widget covered(bool isCovered) {
-          return buildButton(
-            wrap: (Widget button) => Stack(
-              children: <Widget>[
-                Center(child: button),
-                if (isCovered)
-                  Positioned.fill(
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () {},
-                    ),
+    testWidgets('hides the system button under content that receives taps', (
+      WidgetTester tester,
+    ) async {
+      Widget covered(bool isCovered) {
+        return buildButton(
+          wrap: (Widget button) => Stack(
+            children: <Widget>[
+              Center(child: button),
+              if (isCovered)
+                Positioned.fill(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {},
                   ),
-              ],
-            ),
-          );
-        }
+                ),
+            ],
+          ),
+        );
+      }
 
-        await tester.pumpWidget(covered(false));
-        await _settle(tester);
-        await tester.pumpWidget(covered(true));
-        await tester.pump();
-        expect(callsTo('setVisible'), <Object?>[true, false]);
+      await tester.pumpWidget(covered(false));
+      await _settle(tester);
+      await tester.pumpWidget(covered(true));
+      await tester.pump();
+      expect(callsTo('setVisible'), <Object?>[true, false]);
 
-        await tester.pumpWidget(covered(false));
-        await _settle(tester);
-        expect(callsTo('setVisible'), <Object?>[true, false, true]);
-      },
-      variant: onAndroid,
-    );
+      await tester.pumpWidget(covered(false));
+      await _settle(tester);
+      expect(callsTo('setVisible'), <Object?>[true, false, true]);
+    }, variant: onAndroid);
 
-    testWidgets(
-      'hides the system button under content that absorbs taps',
-      (WidgetTester tester) async {
-        Widget covered(bool isCovered) {
-          return buildButton(
-            wrap: (Widget button) => Stack(
-              children: <Widget>[
-                Center(child: button),
-                if (isCovered)
-                  const Positioned.fill(
-                    child: AbsorbPointer(
-                      child: ColoredBox(color: Color(0x8A000000)),
-                    ),
+    testWidgets('hides the system button under content that absorbs taps', (
+      WidgetTester tester,
+    ) async {
+      Widget covered(bool isCovered) {
+        return buildButton(
+          wrap: (Widget button) => Stack(
+            children: <Widget>[
+              Center(child: button),
+              if (isCovered)
+                const Positioned.fill(
+                  child: AbsorbPointer(
+                    child: ColoredBox(color: Color(0x8A000000)),
                   ),
-              ],
-            ),
-          );
-        }
+                ),
+            ],
+          ),
+        );
+      }
 
-        await tester.pumpWidget(covered(false));
-        await _settle(tester);
-        await tester.pumpWidget(covered(true));
-        await tester.pump();
+      await tester.pumpWidget(covered(false));
+      await _settle(tester);
+      await tester.pumpWidget(covered(true));
+      await tester.pump();
 
-        expect(callsTo('setVisible'), <Object?>[true, false]);
-      },
-      variant: onAndroid,
-    );
+      expect(callsTo('setVisible'), <Object?>[true, false]);
+    }, variant: onAndroid);
 
     testWidgets('hides the system button under content covering an edge', (
       WidgetTester tester,
@@ -1309,61 +1301,56 @@ void main() {
       expect(callsTo('setVisible'), <Object?>[true, false]);
     }, variant: onAndroid);
 
-    testWidgets(
-      'shows the system button at the edges of a closed drawer',
-      (WidgetTester tester) async {
-        final GlobalKey<ScaffoldState> scaffold = GlobalKey<ScaffoldState>();
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              key: scaffold,
-              drawer: const Drawer(),
-              endDrawer: const Drawer(),
-              body: ListView(
-                padding: const EdgeInsets.all(16),
-                children: <Widget>[
-                  OneTapLocationButton(
-                    onResult: (OneTapLocationResult result) {},
-                  ),
-                ],
-              ),
+    testWidgets('shows the system button at the edges of a closed drawer', (
+      WidgetTester tester,
+    ) async {
+      final GlobalKey<ScaffoldState> scaffold = GlobalKey<ScaffoldState>();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            key: scaffold,
+            drawer: const Drawer(),
+            endDrawer: const Drawer(),
+            body: ListView(
+              padding: const EdgeInsets.all(16),
+              children: <Widget>[
+                OneTapLocationButton(
+                  onResult: (OneTapLocationResult result) {},
+                ),
+              ],
             ),
           ),
-        );
-        await _settle(tester);
-        expect(callsTo('setVisible'), <Object?>[true]);
+        ),
+      );
+      await _settle(tester);
+      expect(callsTo('setVisible'), <Object?>[true]);
 
-        scaffold.currentState!.openDrawer();
-        await tester.pumpAndSettle();
-        expect(callsTo('setVisible'), <Object?>[true, false]);
-      },
-      variant: onAndroid,
-    );
+      scaffold.currentState!.openDrawer();
+      await tester.pumpAndSettle();
+      expect(callsTo('setVisible'), <Object?>[true, false]);
+    }, variant: onAndroid);
 
-    testWidgets(
-      'shows the system button at the back swipe edge of a page',
-      (WidgetTester tester) async {
-        await tester.pumpWidget(
-          MaterialApp(
-            onGenerateRoute: (RouteSettings settings) =>
-                CupertinoPageRoute<void>(
-                  builder: (BuildContext context) => ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: <Widget>[
-                      OneTapLocationButton(
-                        onResult: (OneTapLocationResult result) {},
-                      ),
-                    ],
-                  ),
+    testWidgets('shows the system button at the back swipe edge of a page', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          onGenerateRoute: (RouteSettings settings) => CupertinoPageRoute<void>(
+            builder: (BuildContext context) => ListView(
+              padding: const EdgeInsets.all(16),
+              children: <Widget>[
+                OneTapLocationButton(
+                  onResult: (OneTapLocationResult result) {},
                 ),
+              ],
+            ),
           ),
-        );
-        await _settle(tester);
+        ),
+      );
+      await _settle(tester);
 
-        expect(callsTo('setVisible'), <Object?>[true]);
-      },
-      variant: onAndroid,
-    );
+      expect(callsTo('setVisible'), <Object?>[true]);
+    }, variant: onAndroid);
 
     testWidgets('shows the system button inside a rounded clip', (
       WidgetTester tester,
@@ -1752,35 +1739,33 @@ void main() {
       expect(callsTo('setVisible'), <Object?>[true, false, true]);
     }, variant: onAndroid);
 
-    testWidgets(
-      'hides the system button while it is scrolled out of view',
-      (WidgetTester tester) async {
-        final ScrollController scrollController = ScrollController();
-        addTearDown(scrollController.dispose);
-        await tester.pumpWidget(
-          buildButton(
-            wrap: (Widget button) => ListView(
-              controller: scrollController,
-              children: <Widget>[
-                const SizedBox(height: 100),
-                button,
-                const SizedBox(height: 2000),
-              ],
-            ),
+    testWidgets('hides the system button while it is scrolled out of view', (
+      WidgetTester tester,
+    ) async {
+      final ScrollController scrollController = ScrollController();
+      addTearDown(scrollController.dispose);
+      await tester.pumpWidget(
+        buildButton(
+          wrap: (Widget button) => ListView(
+            controller: scrollController,
+            children: <Widget>[
+              const SizedBox(height: 100),
+              button,
+              const SizedBox(height: 2000),
+            ],
           ),
-        );
-        await _settle(tester);
+        ),
+      );
+      await _settle(tester);
 
-        scrollController.jumpTo(120);
-        await tester.pump();
-        expect(callsTo('setVisible'), <Object?>[true, false]);
+      scrollController.jumpTo(120);
+      await tester.pump();
+      expect(callsTo('setVisible'), <Object?>[true, false]);
 
-        scrollController.jumpTo(0);
-        await _settle(tester);
-        expect(callsTo('setVisible'), <Object?>[true, false, true]);
-      },
-      variant: onAndroid,
-    );
+      scrollController.jumpTo(0);
+      await _settle(tester);
+      expect(callsTo('setVisible'), <Object?>[true, false, true]);
+    }, variant: onAndroid);
 
     testWidgets('hides the system button under the system bars', (
       WidgetTester tester,
@@ -1940,31 +1925,29 @@ void main() {
       );
     }, variant: onAndroid);
 
-    testWidgets(
-      'ends the progress of a system button that cannot be shown',
-      (WidgetTester tester) async {
-        final OneTapLocationController controller = OneTapLocationController();
-        addTearDown(controller.dispose);
-        final List<OneTapLocationResult> results = <OneTapLocationResult>[];
-        await tester.pumpWidget(
-          buildButton(onResult: results.add, controller: controller),
-        );
-        await tester.pumpAndSettle();
-        final int viewId = createdViewIds.single;
-        await sendFromView(viewId, 'onLocating');
+    testWidgets('ends the progress of a system button that cannot be shown', (
+      WidgetTester tester,
+    ) async {
+      final OneTapLocationController controller = OneTapLocationController();
+      addTearDown(controller.dispose);
+      final List<OneTapLocationResult> results = <OneTapLocationResult>[];
+      await tester.pumpWidget(
+        buildButton(onResult: results.add, controller: controller),
+      );
+      await tester.pumpAndSettle();
+      final int viewId = createdViewIds.single;
+      await sendFromView(viewId, 'onLocating');
 
-        await sendFromView(viewId, 'onUnavailable', <String, Object?>{
-          'message': 'The location button render service stopped.',
-        });
-        await tester.pump();
+      await sendFromView(viewId, 'onUnavailable', <String, Object?>{
+        'message': 'The location button render service stopped.',
+      });
+      await tester.pump();
 
-        expect(tester.takeException(), isFlutterError);
-        expect(controller.isLocating, isFalse);
-        expect(results, isEmpty);
-        expect(find.byType(PlatformViewLink), findsNothing);
-      },
-      variant: onAndroid,
-    );
+      expect(tester.takeException(), isFlutterError);
+      expect(controller.isLocating, isFalse);
+      expect(results, isEmpty);
+      expect(find.byType(PlatformViewLink), findsNothing);
+    }, variant: onAndroid);
   });
 
   group('on Android without the system button', () {
@@ -1972,31 +1955,92 @@ void main() {
       isSystemButtonAvailable = false;
     });
 
-    Finder fallbackShape() => find.descendant(
-      of: find.byType(FilledButton),
-      matching: find.byType(Material),
-    );
+    // The button draws its fill, then its outline over the content, each with
+    // a decoration of its own. The fill comes first.
+    Finder fallbackShape() => find
+        .descendant(
+          of: find.byType(FallbackLocationButton),
+          matching: find.byType(DecoratedBox),
+        )
+        .first;
+
+    ShapeDecoration fallbackDecoration(WidgetTester tester) {
+      return tester.widget<DecoratedBox>(fallbackShape()).decoration
+          as ShapeDecoration;
+    }
+
+    // The outline is drawn by the decoration in front of the content.
+    ShapeDecoration fallbackOutline(WidgetTester tester) {
+      return tester
+              .widgetList<DecoratedBox>(
+                find.descendant(
+                  of: find.byType(FallbackLocationButton),
+                  matching: find.byType(DecoratedBox),
+                ),
+              )
+              .firstWhere(
+                (DecoratedBox box) =>
+                    box.position == DecorationPosition.foreground,
+              )
+              .decoration
+          as ShapeDecoration;
+    }
 
     // The shape that the button draws, in the coordinates of the button.
     Rect visibleShape(WidgetTester tester) {
-      final Material material = tester.widget(fallbackShape());
-      return material.shape!
+      return fallbackDecoration(tester).shape
           .getOuterPath(Offset.zero & tester.getSize(fallbackShape()))
           .getBounds();
+    }
+
+    TextStyle fallbackTextStyle(WidgetTester tester) {
+      return tester
+          .widget<DefaultTextStyle>(
+            find
+                .descendant(
+                  of: find.byType(FallbackLocationButton),
+                  matching: find.byType(DefaultTextStyle),
+                )
+                .first,
+          )
+          .style;
     }
 
     // The button paints other parts with custom painters too, so the icon is
     // looked up next to the label.
     Finder fallbackIcon() => find.descendant(
       of: find.descendant(
-        of: find.byType(FilledButton),
+        of: find.byType(FallbackLocationButton),
         matching: find.byType(Row),
       ),
       matching: find.byType(CustomPaint),
     );
 
+    // The state layer sits between the outline and the content, and only
+    // while the button has one to draw.
+    ShapeDecoration? fallbackStateLayer(WidgetTester tester) {
+      final List<DecoratedBox> boxes = tester
+          .widgetList<DecoratedBox>(
+            find.descendant(
+              of: find.byType(FallbackLocationButton),
+              matching: find.byType(DecoratedBox),
+            ),
+          )
+          .toList();
+      return boxes.length > 2 ? boxes[2].decoration as ShapeDecoration : null;
+    }
+
     VoidCallback? fallbackOnPressed(WidgetTester tester) {
-      return tester.widget<FilledButton>(find.byType(FilledButton)).onPressed;
+      return tester
+          .widget<GestureDetector>(
+            find
+                .descendant(
+                  of: find.byType(FallbackLocationButton),
+                  matching: find.byType(GestureDetector),
+                )
+                .first,
+          )
+          .onTap;
     }
 
     Future<void> tapFallbackButton(WidgetTester tester) async {
@@ -2004,37 +2048,36 @@ void main() {
       await tester.pump();
     }
 
-    testWidgets(
-      'shows a fallback button that resembles the system button',
-      (WidgetTester tester) async {
-        await tester.pumpWidget(buildButton());
-        await tester.pumpAndSettle();
+    testWidgets('shows a fallback button that resembles the system button', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(buildButton());
+      await tester.pumpAndSettle();
 
-        final Material shape = tester.widget(fallbackShape());
-        final ColorScheme colors = ThemeData.fallback().colorScheme;
-        expect(createCalls, isEmpty);
-        expect(
-          tester.getSize(find.byType(OneTapLocationButton)),
-          const Size(800, 48),
-        );
-        expect(visibleShape(tester), const Rect.fromLTWH(4, 4, 792, 40));
-        expect(find.text('Precise location'), findsOneWidget);
-        expect(shape.color, colors.secondaryContainer);
-        expect(shape.textStyle?.color, colors.onSecondaryContainer);
-        expect(shape.shape, InsetBorder(const StadiumBorder(), 4));
-        expect(
-          tester.getSemantics(find.byType(FilledButton)),
-          isSemantics(
-            label: 'Precise location',
-            isButton: true,
-            hasEnabledState: true,
-            isEnabled: true,
-            hasTapAction: true,
-          ),
-        );
-      },
-      variant: onAndroid,
-    );
+      expect(createCalls, isEmpty);
+      expect(
+        tester.getSize(find.byType(OneTapLocationButton)),
+        const Size(800, 48),
+      );
+      expect(visibleShape(tester), const Rect.fromLTWH(4, 4, 792, 40));
+      expect(find.text('Precise location'), findsOneWidget);
+      expect(fallbackDecoration(tester).color, _defaultBackground);
+      expect(fallbackTextStyle(tester).color, _defaultForeground);
+      expect(
+        fallbackDecoration(tester).shape,
+        InsetBorder(const StadiumBorder(), 4),
+      );
+      expect(
+        tester.getSemantics(fallbackShape()),
+        isSemantics(
+          label: 'Precise location',
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          hasTapAction: true,
+        ),
+      );
+    }, variant: onAndroid);
 
     testWidgets('shows the English text of the Android label', (
       WidgetTester tester,
@@ -2099,12 +2142,12 @@ void main() {
       );
       expect(visibleShape(tester), const Rect.fromLTWH(4, 4, 40, 40));
       expect(
-        tester.widget<Material>(fallbackShape()).shape,
+        fallbackDecoration(tester).shape,
         InsetBorder(const StadiumBorder(), 4),
       );
       expect(find.byType(Text), findsNothing);
       expect(
-        tester.getSemantics(find.byType(FilledButton)),
+        tester.getSemantics(fallbackShape()),
         isSemantics(label: 'My location', isButton: true, hasTapAction: true),
       );
     }, variant: onAndroid);
@@ -2138,7 +2181,7 @@ void main() {
         expect(icon.size, Size.square(iconSize), reason: 'height $height');
         expect(text.left - icon.right, gap, reason: 'height $height');
         expect(
-          tester.widget<Material>(fallbackShape()).textStyle?.fontSize,
+          fallbackTextStyle(tester).fontSize,
           fontSize,
           reason: 'height $height',
         );
@@ -2166,7 +2209,7 @@ void main() {
         await tester.pumpAndSettle();
 
         final Finder icon = find.descendant(
-          of: find.byType(FilledButton),
+          of: find.byType(FallbackLocationButton),
           matching: find.byWidgetPredicate(
             (Widget widget) =>
                 widget is Semantics &&
@@ -2209,10 +2252,10 @@ void main() {
         final TestGesture gesture = await tester.startGesture(
           tester.getCenter(find.byType(OneTapLocationButton)),
         );
-        await tester.pump();
+        await tester.pumpAndSettle();
 
         expect(
-          tester.widget<Material>(fallbackShape()).shape,
+          fallbackDecoration(tester).shape,
           InsetBorder(
             RoundedRectangleBorder(
               borderRadius: BorderRadius.all(Radius.circular(pressedRadius)),
@@ -2292,12 +2335,11 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      Material shape() => tester.widget(fallbackShape());
 
-      expect(shape().color, const Color(0xFF1B3A6B));
-      expect(shape().textStyle?.color, const Color(0xFFFFFFFF));
+      expect(fallbackDecoration(tester).color, const Color(0xFF1B3A6B));
+      expect(fallbackTextStyle(tester).color, const Color(0xFFFFFFFF));
       expect(
-        shape().shape,
+        fallbackOutline(tester).shape,
         InsetBorder(
           const RoundedRectangleBorder(
             borderRadius: BorderRadius.all(Radius.circular(8)),
@@ -2310,10 +2352,10 @@ void main() {
       final TestGesture gesture = await tester.startGesture(
         tester.getCenter(find.byType(OneTapLocationButton)),
       );
-      await tester.pump();
+      await tester.pumpAndSettle();
 
       expect(
-        shape().shape,
+        fallbackOutline(tester).shape,
         InsetBorder(
           const RoundedRectangleBorder(
             borderRadius: BorderRadius.all(Radius.circular(2)),
@@ -2336,7 +2378,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        tester.widget<Material>(fallbackShape()).shape,
+        fallbackOutline(tester).shape,
         InsetBorder(const StadiumBorder(), 4),
       );
     }, variant: onAndroid);
@@ -2366,7 +2408,7 @@ void main() {
         ({
           ShapeBorder? shape,
           TextStyle? textStyle,
-          double? elevation,
+          Color? fill,
           Color? iconColor,
         })
       >
@@ -2380,12 +2422,11 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        final Material material = tester.widget(fallbackShape());
         final IconThemeData icon = IconTheme.of(tester.element(fallbackIcon()));
         return (
-          shape: material.shape,
-          textStyle: material.textStyle,
-          elevation: material.elevation,
+          shape: fallbackOutline(tester).shape,
+          textStyle: fallbackTextStyle(tester),
+          fill: fallbackDecoration(tester).color,
           iconColor: icon.color,
         );
       }
@@ -2393,23 +2434,35 @@ void main() {
       expect(await look(themed), await look(plain));
     }, variant: onAndroid);
 
-    testWidgets('uses the colors of the theme', (WidgetTester tester) async {
-      final ThemeData theme = ThemeData(
-        colorSchemeSeed: const Color(0xFF00897B),
-      );
-      await tester.pumpWidget(
-        buildButton(
-          wrap: (Widget button) => Theme(
-            data: theme,
-            child: Center(child: button),
+    testWidgets('follows the brightness of the screen', (
+      WidgetTester tester,
+    ) async {
+      for (final (Brightness brightness, Color background, Color foreground)
+          in <(Brightness, Color, Color)>[
+            (Brightness.light, _defaultBackground, _defaultForeground),
+            (Brightness.dark, _defaultForeground, _defaultBackground),
+          ]) {
+        await tester.pumpWidget(
+          buildButton(
+            wrap: (Widget button) => MediaQuery(
+              data: MediaQueryData(platformBrightness: brightness),
+              child: Center(child: button),
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      final Material shape = tester.widget(fallbackShape());
-      expect(shape.color, theme.colorScheme.secondaryContainer);
-      expect(shape.textStyle?.color, theme.colorScheme.onSecondaryContainer);
+        expect(
+          fallbackDecoration(tester).color,
+          background,
+          reason: '\$brightness',
+        );
+        expect(
+          fallbackTextStyle(tester).color,
+          foreground,
+          reason: '\$brightness',
+        );
+      }
     }, variant: onAndroid);
 
     testWidgets(
@@ -2431,7 +2484,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.byType(FilledButton), findsNothing);
+        expect(find.byType(FallbackLocationButton), findsNothing);
         expect(tester.getSize(find.byType(ColoredBox)), const Size(320, 48));
         expect(callbacks.last, isNotNull);
 
@@ -2457,13 +2510,13 @@ void main() {
         buildButton(onResult: results.add, controller: controller),
       );
       await tester.pumpAndSettle();
-      final Color? color = tester.widget<Material>(fallbackShape()).color;
+      final Color? color = fallbackDecoration(tester).color;
 
       await tapFallbackButton(tester);
       expect(pendingPermissionRequests, hasLength(1));
       expect(controller.isLocating, isFalse);
       expect(fallbackOnPressed(tester), isNull);
-      expect(tester.widget<Material>(fallbackShape()).color, color);
+      expect(fallbackDecoration(tester).color, color);
 
       pendingPermissionRequests.single.complete('granted');
       await tester.pumpAndSettle();
@@ -2490,72 +2543,56 @@ void main() {
       expect(pendingPermissionRequests, hasLength(1));
     }, variant: onAndroid);
 
-    testWidgets(
-      'keeps the keyboard focus while a request is in progress',
-      (WidgetTester tester) async {
-        final FocusNode textField = FocusNode();
-        addTearDown(textField.dispose);
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Material(
-              child: Column(
-                children: <Widget>[
-                  TextField(focusNode: textField),
-                  OneTapLocationButton(
-                    style: const OneTapLocationButtonStyle(
-                      cornerRadius: 12,
-                      androidPressedCornerRadius: 4,
-                    ),
-                    onResult: (OneTapLocationResult result) {},
+    testWidgets('keeps the keyboard focus while a request is in progress', (
+      WidgetTester tester,
+    ) async {
+      final FocusNode textField = FocusNode();
+      addTearDown(textField.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Material(
+            child: Column(
+              children: <Widget>[
+                TextField(focusNode: textField),
+                OneTapLocationButton(
+                  style: const OneTapLocationButtonStyle(
+                    cornerRadius: 12,
+                    androidPressedCornerRadius: 4,
                   ),
-                ],
-              ),
+                  onResult: (OneTapLocationResult result) {},
+                ),
+              ],
             ),
           ),
-        );
-        await tester.pumpAndSettle();
-        textField.requestFocus();
-        await tester.pump();
-        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-        await tester.pump();
-        final FocusNode? button = FocusManager.instance.primaryFocus;
-        expect(button, isNot(textField));
+        ),
+      );
+      await tester.pumpAndSettle();
+      textField.requestFocus();
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      final FocusNode? button = FocusManager.instance.primaryFocus;
+      expect(button, isNot(textField));
 
-        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-        await tester.pumpAndSettle();
-        expect(pendingPermissionRequests, hasLength(1));
-        expect(FocusManager.instance.primaryFocus, same(button));
-        final ButtonStyle style = tester
-            .widget<FilledButton>(find.byType(FilledButton))
-            .style!;
-        const Set<WidgetState> busy = <WidgetState>{WidgetState.disabled};
-        final Set<WidgetState> busyAndPressed = <WidgetState>{
-          ...busy,
-          WidgetState.pressed,
-        };
-        expect(style.splashFactory, same(NoSplash.splashFactory));
-        expect(
-          style.overlayColor!.resolve(busyAndPressed),
-          const Color(0x00000000),
-        );
-        expect(
-          style.overlayColor!.resolve(<WidgetState>{
-            ...busy,
-            WidgetState.focused,
-          }),
-          isNot(const Color(0x00000000)),
-        );
-        expect(
-          style.shape!.resolve(busyAndPressed),
-          style.shape!.resolve(busy),
-        );
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(pendingPermissionRequests, hasLength(1));
+      expect(FocusManager.instance.primaryFocus, same(button));
+      // The focus stays visible while the request is in progress, and a key
+      // press that the button cannot answer neither presses it nor lights it.
+      final ShapeBorder restingShape = fallbackOutline(tester).shape;
+      expect(fallbackStateLayer(tester)?.color?.a, closeTo(0.1, 0.001));
 
-        pendingPermissionRequests.single.complete('denied');
-        await tester.pumpAndSettle();
-        expect(FocusManager.instance.primaryFocus, same(button));
-      },
-      variant: onAndroid,
-    );
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(pendingPermissionRequests, hasLength(1));
+      expect(fallbackOutline(tester).shape, restingShape);
+      expect(fallbackStateLayer(tester)?.color?.a, closeTo(0.1, 0.001));
+
+      pendingPermissionRequests.single.complete('denied');
+      await tester.pumpAndSettle();
+      expect(FocusManager.instance.primaryFocus, same(button));
+    }, variant: onAndroid);
 
     testWidgets('reports a denied request', (WidgetTester tester) async {
       final List<OneTapLocationResult> results = <OneTapLocationResult>[];
@@ -2645,34 +2682,32 @@ void main() {
       expect(controller.isLocating, isFalse);
     }, variant: onAndroid);
 
-    testWidgets(
-      'requests no position for a button removed during the dialog',
-      (WidgetTester tester) async {
-        final OneTapLocationController controller = OneTapLocationController();
-        addTearDown(controller.dispose);
-        final List<OneTapLocationDiagnostic> diagnostics =
-            <OneTapLocationDiagnostic>[];
-        final StreamSubscription<OneTapLocationDiagnostic> subscription =
-            controller.diagnostics.listen(diagnostics.add);
-        addTearDown(subscription.cancel);
-        final List<OneTapLocationResult> results = <OneTapLocationResult>[];
-        await tester.pumpWidget(
-          buildButton(onResult: results.add, controller: controller),
-        );
-        await tester.pumpAndSettle();
-        await tapFallbackButton(tester);
+    testWidgets('requests no position for a button removed during the dialog', (
+      WidgetTester tester,
+    ) async {
+      final OneTapLocationController controller = OneTapLocationController();
+      addTearDown(controller.dispose);
+      final List<OneTapLocationDiagnostic> diagnostics =
+          <OneTapLocationDiagnostic>[];
+      final StreamSubscription<OneTapLocationDiagnostic> subscription =
+          controller.diagnostics.listen(diagnostics.add);
+      addTearDown(subscription.cancel);
+      final List<OneTapLocationResult> results = <OneTapLocationResult>[];
+      await tester.pumpWidget(
+        buildButton(onResult: results.add, controller: controller),
+      );
+      await tester.pumpAndSettle();
+      await tapFallbackButton(tester);
 
-        await tester.pumpWidget(const SizedBox.shrink());
-        pendingPermissionRequests.single.complete('granted');
-        await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox.shrink());
+      pendingPermissionRequests.single.complete('granted');
+      await tester.pumpAndSettle();
 
-        expect(positionRequestIds, isEmpty);
-        expect(results, isEmpty);
-        expect(diagnostics, isEmpty);
-        expect(controller.isLocating, isFalse);
-      },
-      variant: onAndroid,
-    );
+      expect(positionRequestIds, isEmpty);
+      expect(results, isEmpty);
+      expect(diagnostics, isEmpty);
+      expect(controller.isLocating, isFalse);
+    }, variant: onAndroid);
 
     testWidgets('recovers from a position request that fails', (
       WidgetTester tester,
@@ -2699,32 +2734,30 @@ void main() {
       expect(fallbackOnPressed(tester), isNotNull);
     }, variant: onAndroid);
 
-    testWidgets(
-      'reports errors thrown by the app while handling a result',
-      (WidgetTester tester) async {
-        final OneTapLocationController controller = OneTapLocationController();
-        addTearDown(controller.dispose);
-        await tester.pumpWidget(
-          buildButton(
-            controller: controller,
-            onResult: (OneTapLocationResult result) =>
-                throw StateError('Failure in the app.'),
-          ),
-        );
-        await tester.pumpAndSettle();
-        await tapFallbackButton(tester);
-        pendingPermissionRequests.single.complete('granted');
-        await tester.pumpAndSettle();
+    testWidgets('reports errors thrown by the app while handling a result', (
+      WidgetTester tester,
+    ) async {
+      final OneTapLocationController controller = OneTapLocationController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        buildButton(
+          controller: controller,
+          onResult: (OneTapLocationResult result) =>
+              throw StateError('Failure in the app.'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tapFallbackButton(tester);
+      pendingPermissionRequests.single.complete('granted');
+      await tester.pumpAndSettle();
 
-        pendingPositionRequests.single.complete(_grantedResult);
-        await tester.pumpAndSettle();
+      pendingPositionRequests.single.complete(_grantedResult);
+      await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isStateError);
-        expect(controller.isLocating, isFalse);
-        expect(fallbackOnPressed(tester), isNotNull);
-      },
-      variant: onAndroid,
-    );
+      expect(tester.takeException(), isStateError);
+      expect(controller.isLocating, isFalse);
+      expect(fallbackOnPressed(tester), isNotNull);
+    }, variant: onAndroid);
 
     testWidgets('reports an error when access cannot be requested', (
       WidgetTester tester,
@@ -2783,7 +2816,7 @@ void main() {
       await tester.pumpAndSettle();
       final RenderBox row = tester.renderObject(find.byType(Row).first);
 
-      expect(find.byType(FilledButton), findsOneWidget);
+      expect(find.byType(FallbackLocationButton), findsOneWidget);
       expect(
         tester.getTopLeft(find.byType(OneTapLocationButton)),
         buttonOrigin,
@@ -2796,30 +2829,32 @@ void main() {
       expect(tester.takeException(), isNull);
     }, variant: onAndroid);
 
-    testWidgets('uses the label geometry of the script of the app', (
+    testWidgets('keeps the Material 3 label geometry, whatever the script', (
       WidgetTester tester,
     ) async {
-      await tester.pumpWidget(
-        buildButton(
-          wrap: (Widget button) => Localizations(
-            locale: const Locale('ja'),
-            delegates: const <LocalizationsDelegate<Object?>>[
-              _DenseScriptLocalizationsDelegate(),
-              DefaultWidgetsLocalizations.delegate,
-            ],
-            child: Center(child: button),
-          ),
-        ),
-      );
+      await tester.pumpWidget(buildButton());
       await tester.pumpAndSettle();
-      final TextStyle style = tester
-          .widget<Material>(fallbackShape())
-          .textStyle!;
+      final TextStyle style = fallbackTextStyle(tester);
 
       expect(
         style,
-        Typography.dense2021.labelLarge!.copyWith(color: style.color),
+        Typography.englishLike2021.labelLarge!.copyWith(color: style.color),
       );
+      // The button carries one table rather than choosing between the three
+      // geometries, which it can only do while they agree on everything a
+      // row that centers its children reads.
+      for (final TextTheme geometry in <TextTheme>[
+        Typography.dense2021,
+        Typography.tall2021,
+      ]) {
+        expect(
+          geometry.labelLarge!.copyWith(
+            textBaseline: TextBaseline.alphabetic,
+            color: style.color,
+          ),
+          style,
+        );
+      }
     }, variant: onAndroid);
 
     testWidgets('reserves its size while the device is checked', (
@@ -2833,36 +2868,11 @@ void main() {
         tester.getSize(find.byType(OneTapLocationButton)),
         const Size(800, 48),
       );
-      expect(find.byType(FilledButton), findsNothing);
+      expect(find.byType(FallbackLocationButton), findsNothing);
 
       pendingAvailabilityChecks.single.complete(availabilityFor(false));
       await tester.pumpAndSettle();
-      expect(find.byType(FilledButton), findsOneWidget);
+      expect(find.byType(FallbackLocationButton), findsOneWidget);
     }, variant: onAndroid);
   });
-}
-
-class _DenseScriptLocalizations extends DefaultMaterialLocalizations {
-  const _DenseScriptLocalizations();
-
-  @override
-  ScriptCategory get scriptCategory => ScriptCategory.dense;
-}
-
-class _DenseScriptLocalizationsDelegate
-    extends LocalizationsDelegate<MaterialLocalizations> {
-  const _DenseScriptLocalizationsDelegate();
-
-  @override
-  bool isSupported(Locale locale) => true;
-
-  @override
-  Future<MaterialLocalizations> load(Locale locale) {
-    return SynchronousFuture<MaterialLocalizations>(
-      const _DenseScriptLocalizations(),
-    );
-  }
-
-  @override
-  bool shouldReload(_DenseScriptLocalizationsDelegate old) => false;
 }

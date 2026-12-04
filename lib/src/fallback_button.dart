@@ -2,11 +2,13 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/widgets.dart';
 
 import 'style.dart';
 
@@ -16,6 +18,58 @@ const double _androidShapeInset = 4;
 
 /// The widest outline that the system button draws.
 const double _maxStrokeWidth = 3;
+
+/// How long the visible shape takes to reach its pressed corners, and the
+/// curve it follows, both as Material draws a button.
+const Duration _shapeDuration = Duration(milliseconds: 200);
+const Curve _shapeCurve = Curves.fastOutSlowIn;
+
+/// How long a button activated from a keyboard stays pressed.
+const Duration _keyboardPressDuration = Duration(milliseconds: 100);
+
+/// The Material 3 baseline secondary container, which is what the fallback
+/// button used to read from the ambient theme.
+const Color _lightBackground = Color(0xFFE8DEF8);
+const Color _lightForeground = Color(0xFF4A4458);
+const Color _darkBackground = Color(0xFF4A4458);
+const Color _darkForeground = Color(0xFFE8DEF8);
+
+/// The state layer, as a Material 3 filled button draws it over its fill.
+const double _pressedStateLayerOpacity = 0.1;
+const double _hoveredStateLayerOpacity = 0.08;
+const double _focusedStateLayerOpacity = 0.1;
+
+/// The sizes of the content follow Material 3, whose three geometries agree on
+/// every one of these styles apart from the baseline they align text on, which
+/// only matters to a row that aligns its children on their baselines. This one
+/// centers them, so one table covers every script.
+const TextStyle _smallTextStyle = TextStyle(
+  inherit: false,
+  fontSize: 14,
+  fontWeight: FontWeight.w500,
+  letterSpacing: 0.1,
+  height: 1.43,
+  textBaseline: TextBaseline.alphabetic,
+  leadingDistribution: TextLeadingDistribution.even,
+);
+const TextStyle _mediumTextStyle = TextStyle(
+  inherit: false,
+  fontSize: 16,
+  fontWeight: FontWeight.w500,
+  letterSpacing: 0.15,
+  height: 1.50,
+  textBaseline: TextBaseline.alphabetic,
+  leadingDistribution: TextLeadingDistribution.even,
+);
+const TextStyle _largeTextStyle = TextStyle(
+  inherit: false,
+  fontSize: 24,
+  fontWeight: FontWeight.w400,
+  letterSpacing: 0,
+  height: 1.33,
+  textBaseline: TextBaseline.alphabetic,
+  leadingDistribution: TextLeadingDistribution.even,
+);
 
 /// The sizes of the content of the system button, which follow the sizes of
 /// Material 3 buttons.
@@ -49,11 +103,11 @@ enum _ContentSize {
   /// The largest space between the visible shape and the content.
   final double maxPadding;
 
-  TextStyle textStyle(TextTheme textTheme) {
+  TextStyle get textStyle {
     return switch (this) {
-      small => textTheme.labelLarge!,
-      medium => textTheme.titleMedium!,
-      large => textTheme.headlineSmall!,
+      small => _smallTextStyle,
+      medium => _mediumTextStyle,
+      large => _largeTextStyle,
     };
   }
 
@@ -113,11 +167,13 @@ class FallbackLocationButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme colors = Theme.of(context).colorScheme;
+    final Brightness brightness =
+        MediaQuery.maybePlatformBrightnessOf(context) ?? Brightness.light;
+    final bool isDark = brightness == Brightness.dark;
     final Color backgroundColor =
-        style.backgroundColor ?? colors.secondaryContainer;
+        style.backgroundColor ?? (isDark ? _darkBackground : _lightBackground);
     final Color foregroundColor =
-        style.foregroundColor ?? colors.onSecondaryContainer;
+        style.foregroundColor ?? (isDark ? _darkForeground : _lightForeground);
     final Color? strokeColor = style.androidStrokeColor;
     final double strokeWidth = math.min(
       style.androidStrokeWidth ?? 0,
@@ -146,27 +202,6 @@ class FallbackLocationButton extends StatelessWidget {
       );
     }
 
-    // Like the system button, the label keeps its typography whatever the text
-    // theme of the app.
-    final ScriptCategory scriptCategory =
-        Localizations.of<MaterialLocalizations>(
-          context,
-          MaterialLocalizations,
-        )?.scriptCategory ??
-        ScriptCategory.englishLike;
-    final TextTheme textTheme = switch (scriptCategory) {
-      ScriptCategory.englishLike => Typography.englishLike2021,
-      ScriptCategory.dense => Typography.dense2021,
-      ScriptCategory.tall => Typography.tall2021,
-    };
-    // A disabled button gives its focus away in the traditional navigation
-    // mode, which would move the focus of a keyboard user off the button while
-    // a request is in progress.
-    final MediaQueryData mediaQuery =
-        (MediaQuery.maybeOf(context) ?? const MediaQueryData()).copyWith(
-          navigationMode: NavigationMode.directional,
-        );
-
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         final Size shapeSize = constraints
@@ -190,77 +225,298 @@ class FallbackLocationButton extends StatelessWidget {
                 contentSize.maxPadding,
               )
             : 0;
-        final ButtonStyle buttonStyle = FilledButton.styleFrom(
+        return _FallbackButtonSurface(
+          onPressed: onPressed,
+          size: constraints.biggest,
           backgroundColor: backgroundColor,
           foregroundColor: foregroundColor,
-          // Like the system button, the button keeps its look while a request
-          // is in progress.
-          disabledBackgroundColor: backgroundColor,
-          disabledForegroundColor: foregroundColor,
-          // The disabled button stays focusable, and activating it from a
-          // keyboard would still show press feedback.
-          splashFactory: onPressed == null ? NoSplash.splashFactory : null,
-          textStyle: contentSize.textStyle(textTheme),
-          iconSize: contentSize.iconSize,
-          minimumSize: constraints.biggest,
+          shape: shape,
+          pressedShape: pressedShape,
           padding: EdgeInsets.symmetric(
             horizontal: showsLabel ? shapeInset + contentPadding : 0,
           ),
-          visualDensity: VisualDensity.standard,
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          textStyle: contentSize.textStyle,
+          iconSize: contentSize.iconSize,
+          child: showsLabel
+              ? Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    if (showsIcon) const _LocationIcon(),
+                    // The gap disappears together with the label.
+                    Flexible(
+                      child: Padding(
+                        padding: EdgeInsetsDirectional.only(
+                          start: showsIcon ? contentSize.iconLabelGap : 0,
+                        ),
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                  ],
+                )
+              : Semantics(label: label, child: const _LocationIcon()),
         );
-        return Center(
-          // The look follows the system button rather than the filled buttons
-          // of the app.
-          child: FilledButtonTheme(
-            data: const FilledButtonThemeData(),
-            child: MediaQuery(
-              data: mediaQuery,
-              child: FilledButton(
-                onPressed: onPressed,
-                style: buttonStyle.copyWith(
-                  shape: WidgetStateProperty.resolveWith(
-                    (Set<WidgetState> states) =>
-                        states.contains(WidgetState.pressed) &&
-                            !states.contains(WidgetState.disabled)
-                        ? pressedShape
-                        : shape,
-                  ),
-                  overlayColor: WidgetStateProperty.resolveWith(
-                    (Set<WidgetState> states) =>
-                        states.contains(WidgetState.pressed) &&
-                            states.contains(WidgetState.disabled)
-                        ? const Color(0x00000000)
-                        : buttonStyle.overlayColor?.resolve(states),
-                  ),
+      },
+    );
+  }
+}
+
+/// Draws the fallback button, and answers a pointer, a keyboard and a screen
+/// reader.
+///
+/// The button is drawn here rather than with a Material filled button so that
+/// the package does not carry a design system into applications that do not
+/// use one. The fill, the outline, the state layer, the corner radius it takes
+/// while pressed and the typography of its label all follow Material 3, which
+/// is what the system button on Android follows.
+class _FallbackButtonSurface extends StatefulWidget {
+  const _FallbackButtonSurface({
+    required this.onPressed,
+    required this.size,
+    required this.backgroundColor,
+    required this.foregroundColor,
+    required this.shape,
+    required this.pressedShape,
+    required this.padding,
+    required this.textStyle,
+    required this.iconSize,
+    required this.child,
+  });
+
+  /// Called when the button is tapped; null while a request is in progress.
+  final VoidCallback? onPressed;
+
+  /// The size the button fills.
+  final Size size;
+
+  /// The fill of the visible shape.
+  final Color backgroundColor;
+
+  /// The color of the label, the icon and the state layer.
+  final Color foregroundColor;
+
+  /// The visible shape at rest.
+  final OutlinedBorder shape;
+
+  /// The visible shape while the button is held down.
+  final OutlinedBorder pressedShape;
+
+  /// The space between the visible shape and the content.
+  final EdgeInsetsGeometry padding;
+
+  /// The typography of the label.
+  final TextStyle textStyle;
+
+  /// The side of the square the icon is drawn in.
+  final double iconSize;
+
+  /// The label, the icon, or both.
+  final Widget child;
+
+  @override
+  State<_FallbackButtonSurface> createState() => _FallbackButtonSurfaceState();
+}
+
+class _FallbackButtonSurfaceState extends State<_FallbackButtonSurface>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: _shapeDuration,
+  );
+  late final CurvedAnimation _press = CurvedAnimation(
+    parent: _controller,
+    curve: _shapeCurve,
+    reverseCurve: _shapeCurve.flipped,
+  );
+
+  Timer? _keyboardPress;
+  bool _pressed = false;
+  bool _hovered = false;
+  bool _focused = false;
+
+  bool get _enabled => widget.onPressed != null;
+
+  @override
+  void dispose() {
+    _keyboardPress?.cancel();
+    _press.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _setPressed(bool value) {
+    if (_pressed == value) {
+      return;
+    }
+    setState(() {
+      _pressed = value;
+    });
+    if (value) {
+      _controller.forward();
+    } else {
+      _controller.reverse();
+    }
+  }
+
+  void _handleTap() {
+    Feedback.forTap(context);
+    widget.onPressed!();
+  }
+
+  Object? _handleActivate(Intent intent) {
+    if (!_enabled) {
+      return null;
+    }
+    // A key press has no beginning and end to follow, so the button shows
+    // that it was pressed for a moment.
+    _setPressed(true);
+    _keyboardPress?.cancel();
+    _keyboardPress = Timer(_keyboardPressDuration, () {
+      if (mounted) {
+        _setPressed(false);
+      }
+    });
+    _handleTap();
+    return null;
+  }
+
+  /// The layer drawn over the fill, as a Material 3 filled button draws it.
+  ///
+  /// A disabled button keeps its focus layer, because it stays focusable while
+  /// a request is in progress and a keyboard user must still see where the
+  /// focus is. It shows nothing for a pointer it does not answer.
+  Color? _stateLayer() {
+    if (_enabled) {
+      if (_pressed) {
+        return widget.foregroundColor.withValues(
+          alpha: _pressedStateLayerOpacity,
+        );
+      }
+      if (_hovered) {
+        return widget.foregroundColor.withValues(
+          alpha: _hoveredStateLayerOpacity,
+        );
+      }
+    }
+    if (_focused) {
+      return widget.foregroundColor.withValues(
+        alpha: _focusedStateLayerOpacity,
+      );
+    }
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Color? stateLayer = _stateLayer();
+    final Widget content = DefaultTextStyle(
+      style: widget.textStyle.copyWith(color: widget.foregroundColor),
+      child: IconTheme.merge(
+        data: IconThemeData(
+          size: widget.iconSize,
+          color: widget.foregroundColor,
+        ),
+        child: Padding(
+          padding: widget.padding,
+          child: Center(child: widget.child),
+        ),
+      ),
+    );
+
+    return Semantics(
+      container: true,
+      button: true,
+      enabled: _enabled,
+      child: Actions(
+        actions: <Type, Action<Intent>>{
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: _handleActivate,
+          ),
+          ButtonActivateIntent: CallbackAction<ButtonActivateIntent>(
+            onInvoke: _handleActivate,
+          ),
+        },
+        child: Focus(
+          onFocusChange: (bool value) {
+            setState(() {
+              _focused = value;
+            });
+          },
+          child: MouseRegion(
+            cursor: _enabled
+                ? SystemMouseCursors.click
+                : SystemMouseCursors.basic,
+            onEnter: (PointerEnterEvent event) {
+              setState(() {
+                _hovered = true;
+              });
+            },
+            onExit: (PointerExitEvent event) {
+              setState(() {
+                _hovered = false;
+              });
+            },
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapDown: _enabled
+                  ? (TapDownDetails details) => _setPressed(true)
+                  : null,
+              onTapUp: _enabled
+                  ? (TapUpDetails details) => _setPressed(false)
+                  : null,
+              onTapCancel: _enabled ? () => _setPressed(false) : null,
+              onTap: _enabled ? _handleTap : null,
+              child: ConstrainedBox(
+                constraints: BoxConstraints.tight(widget.size),
+                child: AnimatedBuilder(
+                  animation: _press,
+                  builder: (BuildContext context, Widget? child) {
+                    // At either end the button draws the shape it was
+                    // given, rather than an interpolation that is not equal
+                    // to it however it paints.
+                    final OutlinedBorder shape = switch (_press.value) {
+                      0 => widget.shape,
+                      1 => widget.pressedShape,
+                      final double t =>
+                        ShapeBorder.lerp(widget.shape, widget.pressedShape, t)!
+                            as OutlinedBorder,
+                    };
+                    final OutlinedBorder fill = shape.copyWith(
+                      side: BorderSide.none,
+                    );
+                    // Material draws the outline over the fill, the state
+                    // layer and the content rather than under them.
+                    return DecoratedBox(
+                      decoration: ShapeDecoration(
+                        shape: fill,
+                        color: widget.backgroundColor,
+                      ),
+                      child: DecoratedBox(
+                        position: DecorationPosition.foreground,
+                        decoration: ShapeDecoration(shape: shape),
+                        child: stateLayer == null
+                            ? child
+                            : DecoratedBox(
+                                decoration: ShapeDecoration(
+                                  shape: fill,
+                                  color: stateLayer,
+                                ),
+                                child: child,
+                              ),
+                      ),
+                    );
+                  },
+                  child: content,
                 ),
-                child: showsLabel
-                    ? Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          if (showsIcon) const _LocationIcon(),
-                          // The gap disappears together with the label.
-                          Flexible(
-                            child: Padding(
-                              padding: EdgeInsetsDirectional.only(
-                                start: showsIcon ? contentSize.iconLabelGap : 0,
-                              ),
-                              child: Text(
-                                label,
-                                maxLines: 1,
-                                softWrap: false,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ),
-                        ],
-                      )
-                    : Semantics(label: label, child: const _LocationIcon()),
               ),
             ),
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }
