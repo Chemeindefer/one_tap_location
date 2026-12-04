@@ -2,7 +2,6 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-/// @docImport 'package:flutter/material.dart';
 ///
 /// @docImport 'button.dart';
 library;
@@ -117,13 +116,26 @@ final class OneTapLocationButtonStyle with Diagnosticable {
   /// The fill color. Must be fully opaque.
   ///
   /// When null, the system chooses the color, and the fallback button on
-  /// Android uses [ColorScheme.secondaryContainer] of the ambient [Theme].
+  /// Android draws the Material 3 baseline secondary container, in its light
+  /// or dark form according to [MediaQueryData.platformBrightness].
+  ///
+  /// The package draws the fallback button itself and reads no theme, so an
+  /// application that follows colors of its own names them:
+  ///
+  /// ```dart
+  /// final ColorScheme colors = Theme.of(context).colorScheme;
+  /// OneTapLocationButtonStyle(
+  ///   backgroundColor: colors.secondaryContainer,
+  ///   foregroundColor: colors.onSecondaryContainer,
+  /// );
+  /// ```
   final Color? backgroundColor;
 
   /// The color of the text and the icon.
   ///
   /// When null, the system chooses the color, and the fallback button on
-  /// Android uses [ColorScheme.onSecondaryContainer] of the ambient [Theme].
+  /// Android draws the Material 3 baseline color that goes with
+  /// [backgroundColor].
   final Color? foregroundColor;
 
   /// The corner radius in logical pixels.

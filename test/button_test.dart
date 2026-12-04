@@ -5,8 +5,16 @@
 import 'dart:async';
 import 'dart:ui' show ImageFilter;
 
+// The design libraries left the SDK for packages that need Flutter 3.47,
+// and this package supports Flutter 3.44. The package itself imports
+// neither of them; this is an application, or a test that builds one.
+// ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
+// The design libraries left the SDK for packages that need Flutter 3.47,
+// and this package supports Flutter 3.44. The package itself imports
+// neither of them; this is an application, or a test that builds one.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -1,3 +1,44 @@
+## 0.2.0
+
+* Draws the fallback button on Android 7-16 without Material. The Material
+  design library has left the SDK, and `package:flutter/material.dart` is
+  deprecated in favour of `package:material_ui`; a package that imports either
+  of them forces that choice on every application that depends on it, and
+  leaves applications on the other one to bridge two separate theme worlds.
+  The button is drawn from `package:flutter/widgets.dart` alone instead. The
+  package still has no dependencies, and still works from Flutter 3.44.
+* The button looks the same. Its sizes, its typography, its state layer, its
+  outline and the corners it takes while pressed all still follow Material 3,
+  which is what the system button on Android follows. Twelve of the fourteen
+  pixel references in the test suite were recorded from the Material button
+  and are unchanged.
+* **Breaking.** `backgroundColor` and `foregroundColor`, when null, were the
+  `secondaryContainer` and `onSecondaryContainer` of the ambient theme. They
+  are now the Material 3 baseline values of those two roles, in their light or
+  dark form according to the brightness of the screen. An application whose
+  color scheme is the default sees no change, and one that names colors in the
+  style sees no change. An application with a color scheme of its own, and no
+  colors in the style, now gets the baseline colors and should name its own:
+
+  ```dart
+  final ColorScheme colors = Theme.of(context).colorScheme;
+
+  OneTapLocationButton(
+    style: OneTapLocationButtonStyle(
+      backgroundColor: colors.secondaryContainer,
+      foregroundColor: colors.onSecondaryContainer,
+    ),
+    onResult: _handleResult,
+  )
+  ```
+
+* A fallback button with no theme above it followed neither the screen nor the
+  application and was always light. It now follows the screen.
+* The label no longer changes with the script of the application. The three
+  Material 3 geometries agree on every style the button uses apart from the
+  baseline they align text on, and a row that centers its children never reads
+  that, so there is nothing left for the lookup to change.
+
 ## 0.1.3
 
 * Documents what iOS does at run time, in a section of its own. Once access is

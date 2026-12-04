@@ -25,21 +25,19 @@ void main() {
     );
   }
 
-  testWidgets(
-    'hosts the system location button on iOS',
-    (WidgetTester tester) async {
-      final OneTapLocationAvailability availability =
-          await OneTapLocationButton.checkAvailability();
-      expect(availability.buttonType, OneTapLocationButtonType.system);
+  testWidgets('hosts the system location button on iOS', (
+    WidgetTester tester,
+  ) async {
+    final OneTapLocationAvailability availability =
+        await OneTapLocationButton.checkAvailability();
+    expect(availability.buttonType, OneTapLocationButtonType.system);
 
-      await tester.pumpWidget(buildButton());
-      await tester.pumpAndSettle();
+    await tester.pumpWidget(buildButton());
+    await tester.pumpAndSettle();
 
-      expect(find.byType(UiKitView), findsOneWidget);
-      expect(tester.getSize(find.byType(UiKitView)).height, greaterThan(0));
-    },
-    skip: defaultTargetPlatform != TargetPlatform.iOS,
-  );
+    expect(find.byType(UiKitView), findsOneWidget);
+    expect(tester.getSize(find.byType(UiKitView)).height, greaterThan(0));
+  }, skip: defaultTargetPlatform != TargetPlatform.iOS);
 
   testWidgets(
     'hosts the system location button or the fallback button on Android',

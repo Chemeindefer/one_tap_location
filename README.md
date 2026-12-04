@@ -270,10 +270,26 @@ and on devices that lack it, the widget shows a fallback button with the same
 size and the same results. By default, the fallback button resembles the
 system button: a rounded button with the location icon and the English text of
 `androidLabel`. It uses `backgroundColor`, `foregroundColor`, `cornerRadius`
-and the Android properties of the style; colors that are null come from
-`secondaryContainer` and `onSecondaryContainer` of the app's color scheme. As
-on the system button, an outline is drawn only when both `androidStrokeColor`
-and `androidStrokeWidth` are set.
+and the Android properties of the style. As on the system button, an outline
+is drawn only when both `androidStrokeColor` and `androidStrokeWidth` are set.
+
+The package draws this button from `package:flutter/widgets.dart` alone, so it
+carries no design system into your app and reads no theme. Colors that are null
+are the Material 3 baseline secondary container, in its light or dark form
+according to the brightness of the screen. To follow the colors of your app
+instead, name them:
+
+```dart
+final ColorScheme colors = Theme.of(context).colorScheme;
+
+OneTapLocationButton(
+  style: OneTapLocationButtonStyle(
+    backgroundColor: colors.secondaryContainer,
+    foregroundColor: colors.onSecondaryContainer,
+  ),
+  onResult: _handleResult,
+)
+```
 
 The system translates the text of its own button, but the fallback button
 shows its text as given. Apps that support other languages provide the text:
