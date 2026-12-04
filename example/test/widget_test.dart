@@ -808,33 +808,35 @@ void main() {
       semantics.dispose();
     }, variant: onAndroid);
 
-    testWidgets('keeps the live region on screen while the content scrolls', (
-      WidgetTester tester,
-    ) async {
-      final SemanticsHandle semantics = tester.ensureSemantics();
-      tester.view
-        ..physicalSize = const Size(667, 375)
-        ..devicePixelRatio = 1;
-      tester.platformDispatcher.textScaleFactorTestValue = 2;
-      addTearDown(tester.view.reset);
-      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      await startApp(tester);
+    testWidgets(
+      'keeps the live region on screen while the content scrolls',
+      (WidgetTester tester) async {
+        final SemanticsHandle semantics = tester.ensureSemantics();
+        tester.view
+          ..physicalSize = const Size(667, 375)
+          ..devicePixelRatio = 1;
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await startApp(tester);
 
-      // The banner starts below the visible content. A live region that is
-      // out of view does not speak.
-      (await tapButton(tester)).dismiss();
-      await tester.pump();
-      expect(
-        statusRegion(tester),
-        isSemantics(
-          label: 'Tap without authorization',
-          isLiveRegion: true,
-          isHidden: false,
-        ),
-      );
-      await tester.pumpAndSettle();
-      semantics.dispose();
-    }, variant: onAndroid);
+        // The banner starts below the visible content. A live region that is
+        // out of view does not speak.
+        (await tapButton(tester)).dismiss();
+        await tester.pump();
+        expect(
+          statusRegion(tester),
+          isSemantics(
+            label: 'Tap without authorization',
+            isLiveRegion: true,
+            isHidden: false,
+          ),
+        );
+        await tester.pumpAndSettle();
+        semantics.dispose();
+      },
+      variant: onAndroid,
+    );
 
     testWidgets('speaks the copy confirmation but not its end', (
       WidgetTester tester,
