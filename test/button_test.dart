@@ -1987,8 +1987,9 @@ void main() {
       isSystemButtonAvailable = false;
     });
 
-    // The button draws its fill, then its outline over the content, each with
-    // a decoration of its own. The fill comes first.
+    // The button draws its fill, then its outline, then its state layer when
+    // it has one to draw, each with a decoration of its own and the content
+    // inside all of them. They come in that order.
     Finder fallbackShape() => find
         .descendant(
           of: find.byType(FallbackLocationButton),
@@ -1996,26 +1997,24 @@ void main() {
         )
         .first;
 
+    List<DecoratedBox> fallbackBoxes(WidgetTester tester) {
+      return tester
+          .widgetList<DecoratedBox>(
+            find.descendant(
+              of: find.byType(FallbackLocationButton),
+              matching: find.byType(DecoratedBox),
+            ),
+          )
+          .toList();
+    }
+
     ShapeDecoration fallbackDecoration(WidgetTester tester) {
       return tester.widget<DecoratedBox>(fallbackShape()).decoration
           as ShapeDecoration;
     }
 
-    // The outline is drawn by the decoration in front of the content.
     ShapeDecoration fallbackOutline(WidgetTester tester) {
-      return tester
-              .widgetList<DecoratedBox>(
-                find.descendant(
-                  of: find.byType(FallbackLocationButton),
-                  matching: find.byType(DecoratedBox),
-                ),
-              )
-              .firstWhere(
-                (DecoratedBox box) =>
-                    box.position == DecorationPosition.foreground,
-              )
-              .decoration
-          as ShapeDecoration;
+      return fallbackBoxes(tester)[1].decoration as ShapeDecoration;
     }
 
     // The shape that the button draws, in the coordinates of the button.
@@ -2051,15 +2050,30 @@ void main() {
     // The state layer sits between the outline and the content, and only
     // while the button has one to draw.
     ShapeDecoration? fallbackStateLayer(WidgetTester tester) {
-      final List<DecoratedBox> boxes = tester
-          .widgetList<DecoratedBox>(
-            find.descendant(
-              of: find.byType(FallbackLocationButton),
-              matching: find.byType(DecoratedBox),
-            ),
-          )
-          .toList();
+      final List<DecoratedBox> boxes = fallbackBoxes(tester);
       return boxes.length > 2 ? boxes[2].decoration as ShapeDecoration : null;
+    }
+
+    MouseCursor fallbackCursor(WidgetTester tester) {
+      return tester
+          .widget<MouseRegion>(
+            find
+                .descendant(
+                  of: find.byType(FallbackLocationButton),
+                  matching: find.byType(MouseRegion),
+                )
+                .first,
+          )
+          .cursor;
+    }
+
+    // The corner radius of the visible shape, which only a shape with the
+    // same radius on every corner has.
+    double fallbackCornerRadius(WidgetTester tester) {
+      final InsetBorder shape = fallbackOutline(tester).shape as InsetBorder;
+      final RoundedRectangleBorder border =
+          shape.border as RoundedRectangleBorder;
+      return (border.borderRadius as BorderRadius).topLeft.x;
     }
 
     VoidCallback? fallbackOnPressed(WidgetTester tester) {
@@ -2505,6 +2519,202 @@ void main() {
 
       await press.cancel();
       await tester.pumpAndSettle();
+      expect(
+        fallbackStateLayer(tester)!.color,
+        isSameColorAs(const Color(0xFF102030).withValues(alpha: 0.08)),
+      );
+
+      await mouse.moveTo(Offset.zero);
+      await tester.pumpAndSettle();
+      expect(fallbackStateLayer(tester), isNull);
+    }, variant: onAndroid);
+
+    testWidgets('keeps the pointer of the platform over the button', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(buildButton());
+      await tester.pumpAndSettle();
+      // Material shows the hand over a button on the web alone, so that a
+      // button in an application keeps the pointer of its platform.
+      expect(fallbackCursor(tester), SystemMouseCursors.basic);
+
+      await tapFallbackButton(tester);
+      expect(fallbackOnPressed(tester), isNull);
+      expect(fallbackCursor(tester), SystemMouseCursors.basic);
+    }, variant: onAndroid);
+
+    testWidgets(
+      'draws the fill, the outline and the state layer in order',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          buildButton(
+            style: const OneTapLocationButtonStyle(
+              backgroundColor: Color(0xFF1B3A6B),
+              foregroundColor: Color(0xFFFFFFFF),
+              cornerRadius: 8,
+              androidStrokeColor: Color(0xFF90CAF9),
+              androidStrokeWidth: 5,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final TestGesture mouse = await tester.createGesture(
+          kind: PointerDeviceKind.mouse,
+        );
+        await mouse.addPointer();
+        addTearDown(mouse.removePointer);
+        await mouse.moveTo(tester.getCenter(find.byType(OneTapLocationButton)));
+        await tester.pumpAndSettle();
+
+        final List<DecoratedBox> boxes = fallbackBoxes(tester);
+        expect(boxes, hasLength(3));
+        // Each layer is drawn behind the one inside it, as Material draws the
+        // outline of a button under its state layer and its content.
+        for (final DecoratedBox box in boxes) {
+          expect(box.position, DecorationPosition.background);
+        }
+        final InsetBorder filled = InsetBorder(
+          const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(8)),
+          ),
+          4,
+        );
+        final ShapeDecoration fill = boxes[0].decoration as ShapeDecoration;
+        final ShapeDecoration outline = boxes[1].decoration as ShapeDecoration;
+        final ShapeDecoration layer = boxes[2].decoration as ShapeDecoration;
+        expect(fill.color, const Color(0xFF1B3A6B));
+        expect(fill.shape, filled);
+        expect(outline.color, isNull);
+        expect(
+          outline.shape,
+          InsetBorder(
+            const RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(8)),
+              side: BorderSide(color: Color(0xFF90CAF9), width: 3),
+            ),
+            4,
+          ),
+        );
+        // The state layer covers the fill rather than the whole button, and it
+        // carries no outline of its own to draw over the one above it.
+        expect(layer.shape, filled);
+        expect(
+          layer.color,
+          isSameColorAs(const Color(0xFFFFFFFF).withValues(alpha: 0.08)),
+        );
+        expect(
+          find.descendant(
+            of: find.byWidget(boxes[2]),
+            matching: find.text('Precise location'),
+          ),
+          findsOneWidget,
+        );
+      },
+      variant: onAndroid,
+    );
+
+    testWidgets('fades the state layer in with the corners of a press', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        buildButton(
+          style: const OneTapLocationButtonStyle(
+            foregroundColor: Color(0xFF102030),
+            cornerRadius: 20,
+            androidPressedCornerRadius: 8,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(fallbackCornerRadius(tester), 20);
+
+      final TestGesture press = await tester.startGesture(
+        tester.getCenter(find.byType(OneTapLocationButton)),
+      );
+      await tester.pump();
+      expect(fallbackCornerRadius(tester), 20);
+      expect(fallbackStateLayer(tester), isNull);
+
+      // Half way through, both halves of the press are half way through.
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(fallbackCornerRadius(tester), greaterThan(8));
+      expect(fallbackCornerRadius(tester), lessThan(20));
+      expect(fallbackStateLayer(tester)!.color!.a, greaterThan(0));
+      expect(fallbackStateLayer(tester)!.color!.a, lessThan(0.1));
+
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(fallbackCornerRadius(tester), 8);
+      expect(fallbackStateLayer(tester)!.color!.a, closeTo(0.1, 0.001));
+
+      // The tap puts a request in progress, and the press the button was
+      // holding still fades out with its corners.
+      await press.up();
+      await tester.pump();
+      expect(fallbackOnPressed(tester), isNull);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(fallbackCornerRadius(tester), greaterThan(8));
+      expect(fallbackCornerRadius(tester), lessThan(20));
+      expect(fallbackStateLayer(tester)!.color!.a, greaterThan(0));
+      expect(fallbackStateLayer(tester)!.color!.a, lessThan(0.1));
+
+      await tester.pumpAndSettle();
+      expect(fallbackCornerRadius(tester), 20);
+      expect(fallbackStateLayer(tester), isNull);
+      pendingPermissionRequests.single.complete('denied');
+      await tester.pumpAndSettle();
+    }, variant: onAndroid);
+
+    testWidgets('ends a press that a key press interrupts', (
+      WidgetTester tester,
+    ) async {
+      final FocusNode textField = FocusNode();
+      addTearDown(textField.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Material(
+            child: Column(
+              children: <Widget>[
+                TextField(focusNode: textField),
+                OneTapLocationButton(
+                  style: const OneTapLocationButtonStyle(
+                    cornerRadius: 20,
+                    androidPressedCornerRadius: 8,
+                  ),
+                  onResult: (OneTapLocationResult result) {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      textField.requestFocus();
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(fallbackCornerRadius(tester), 20);
+
+      // A finger holds the button down while the keyboard activates it, so
+      // the tap it is holding is taken away in the middle of the press.
+      final TestGesture press = await tester.startGesture(
+        tester.getCenter(find.byType(OneTapLocationButton)),
+      );
+      await tester.pumpAndSettle();
+      expect(fallbackCornerRadius(tester), 8);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(pendingPermissionRequests, hasLength(1));
+      expect(fallbackOnPressed(tester), isNull);
+      await tester.pumpAndSettle();
+      expect(fallbackCornerRadius(tester), 20);
+
+      await press.up();
+      await tester.pumpAndSettle();
+      expect(fallbackCornerRadius(tester), 20);
+      pendingPermissionRequests.single.complete('denied');
+      await tester.pumpAndSettle();
     }, variant: onAndroid);
 
     testWidgets('shows no state layer for a pointer it cannot answer', (
@@ -2676,10 +2886,14 @@ void main() {
         expect(fallbackStateLayer(tester)?.color?.a, closeTo(0.1, 0.001));
 
         await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-        await tester.pumpAndSettle();
+        await tester.pump();
+        // Half way through a press, the corners of a button that answered
+        // the key would be half way to their pressed shape.
+        await tester.pump(const Duration(milliseconds: 100));
         expect(pendingPermissionRequests, hasLength(1));
         expect(fallbackOutline(tester).shape, restingShape);
         expect(fallbackStateLayer(tester)?.color?.a, closeTo(0.1, 0.001));
+        await tester.pumpAndSettle();
 
         pendingPermissionRequests.single.complete('denied');
         await tester.pumpAndSettle();
@@ -2930,28 +3144,44 @@ void main() {
     testWidgets(
       'keeps the Material 3 label geometry, whatever the script',
       (WidgetTester tester) async {
-        await tester.pumpWidget(buildButton());
-        await tester.pumpAndSettle();
-        final TextStyle style = fallbackTextStyle(tester);
-
-        expect(
-          style,
-          Typography.englishLike2021.labelLarge!.copyWith(color: style.color),
-        );
-        // The button carries one table rather than choosing between the three
-        // geometries, which it can only do while they agree on everything a
-        // row that centers its children reads.
-        for (final TextTheme geometry in <TextTheme>[
-          Typography.dense2021,
-          Typography.tall2021,
-        ]) {
-          expect(
-            geometry.labelLarge!.copyWith(
-              textBaseline: TextBaseline.alphabetic,
-              color: style.color,
+        // One style for each size of the content, as Material 3 gives them.
+        for (final (double height, TextStyle Function(TextTheme) entry)
+            in <(double, TextStyle Function(TextTheme))>[
+              (48, (TextTheme geometry) => geometry.labelLarge!),
+              (64, (TextTheme geometry) => geometry.titleMedium!),
+              (104, (TextTheme geometry) => geometry.headlineSmall!),
+            ]) {
+          await tester.pumpWidget(
+            buildButton(
+              wrap: (Widget button) => Center(
+                child: SizedBox(width: 320, height: height, child: button),
+              ),
             ),
-            style,
           );
+          await tester.pumpAndSettle();
+          final TextStyle style = fallbackTextStyle(tester);
+
+          expect(
+            style,
+            entry(Typography.englishLike2021).copyWith(color: style.color),
+            reason: 'height $height',
+          );
+          // The button carries one table rather than choosing between the
+          // three geometries, which it can only do while they agree on
+          // everything a row that centers its children reads.
+          for (final TextTheme geometry in <TextTheme>[
+            Typography.dense2021,
+            Typography.tall2021,
+          ]) {
+            expect(
+              entry(geometry).copyWith(
+                textBaseline: TextBaseline.alphabetic,
+                color: style.color,
+              ),
+              style,
+              reason: 'height $height',
+            );
+          }
         }
       },
       variant: onAndroid,

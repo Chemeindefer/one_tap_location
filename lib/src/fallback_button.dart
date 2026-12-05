@@ -341,11 +341,50 @@ class _FallbackButtonSurfaceState extends State<_FallbackButtonSurface>
   bool _pressed = false;
   bool _hovered = false;
   bool _focused = false;
+  late FocusHighlightMode _highlightMode;
 
   bool get _enabled => widget.onPressed != null;
 
+  /// Whether the focus is drawn, which a focus that a touch moved last is
+  /// not, as Material draws the focus of a button.
+  bool get _showsFocus =>
+      _focused && _highlightMode == FocusHighlightMode.traditional;
+
+  @override
+  void initState() {
+    super.initState();
+    _highlightMode = FocusManager.instance.highlightMode;
+    FocusManager.instance.addHighlightModeListener(_handleHighlightModeChange);
+  }
+
+  @override
+  void didUpdateWidget(_FallbackButtonSurface oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_pressed && !_enabled) {
+      // The callbacks that end a press go with the tap the button no longer
+      // answers, so the press ends here instead. This sets the field rather
+      // than calling setState, because the framework is already rebuilding
+      // the button, and the gesture recognizer it is about to dispose
+      // reports the cancel in the middle of that build.
+      _keyboardPress?.cancel();
+      _pressed = false;
+      _controller.reverse();
+    }
+  }
+
+  void _handleHighlightModeChange(FocusHighlightMode mode) {
+    if (mounted) {
+      setState(() {
+        _highlightMode = mode;
+      });
+    }
+  }
+
   @override
   void dispose() {
+    FocusManager.instance.removeHighlightModeListener(
+      _handleHighlightModeChange,
+    );
     _keyboardPress?.cancel();
     _press.dispose();
     _controller.dispose();
@@ -389,35 +428,36 @@ class _FallbackButtonSurfaceState extends State<_FallbackButtonSurface>
     return null;
   }
 
-  /// The layer drawn over the fill, as a Material 3 filled button draws it.
+  /// The layer drawn over the fill, as the Material 3 state layers are drawn.
+  ///
+  /// The table gives one opacity per state, and a button that is in more than
+  /// one of them draws the strongest of their layers. The pressed layer
+  /// follows the corners, so that both halves of a press appear and fade
+  /// together.
   ///
   /// A disabled button keeps its focus layer, because it stays focusable while
   /// a request is in progress and a keyboard user must still see where the
   /// focus is. It shows nothing for a pointer it does not answer.
   Color? _stateLayer() {
-    if (_enabled) {
-      if (_pressed) {
-        return widget.foregroundColor.withValues(
-          alpha: _pressedStateLayerOpacity,
-        );
-      }
-      if (_hovered) {
-        return widget.foregroundColor.withValues(
-          alpha: _hoveredStateLayerOpacity,
-        );
-      }
+    double opacity = 0;
+    if (_enabled && _hovered) {
+      opacity = _hoveredStateLayerOpacity;
     }
-    if (_focused) {
-      return widget.foregroundColor.withValues(
-        alpha: _focusedStateLayerOpacity,
-      );
+    if (_showsFocus) {
+      opacity = math.max(opacity, _focusedStateLayerOpacity);
     }
-    return null;
+    // A press is only ever under way if it began while the button answered
+    // taps, so it fades out with the corners even when the tap it carried
+    // has just put a request in progress.
+    opacity = math.max(opacity, _pressedStateLayerOpacity * _press.value);
+    if (opacity == 0) {
+      return null;
+    }
+    return widget.foregroundColor.withValues(alpha: opacity);
   }
 
   @override
   Widget build(BuildContext context) {
-    final Color? stateLayer = _stateLayer();
     final Widget content = DefaultTextStyle(
       style: widget.textStyle.copyWith(color: widget.foregroundColor),
       child: IconTheme.merge(
@@ -452,9 +492,10 @@ class _FallbackButtonSurfaceState extends State<_FallbackButtonSurface>
             });
           },
           child: MouseRegion(
-            cursor: _enabled
-                ? SystemMouseCursors.click
-                : SystemMouseCursors.basic,
+            // Material shows the hand over a button on the web alone, so that
+            // a button in an application keeps the pointer of its platform.
+            // This package runs on Android and on iOS.
+            cursor: SystemMouseCursors.basic,
             onEnter: (PointerEnterEvent event) {
               setState(() {
                 _hovered = true;
@@ -493,15 +534,16 @@ class _FallbackButtonSurfaceState extends State<_FallbackButtonSurface>
                     final OutlinedBorder fill = shape.copyWith(
                       side: BorderSide.none,
                     );
-                    // Material draws the outline over the fill, the state
-                    // layer and the content rather than under them.
+                    // The outline goes over the fill but under the state
+                    // layer and the content, which is where Material draws
+                    // the outline of a button.
+                    final Color? stateLayer = _stateLayer();
                     return DecoratedBox(
                       decoration: ShapeDecoration(
                         shape: fill,
                         color: widget.backgroundColor,
                       ),
                       child: DecoratedBox(
-                        position: DecorationPosition.foreground,
                         decoration: ShapeDecoration(shape: shape),
                         child: stateLayer == null
                             ? child

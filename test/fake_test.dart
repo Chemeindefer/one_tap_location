@@ -312,16 +312,18 @@ void main() {
           ),
         );
 
-        ShapeDecoration shape() =>
+        // The outline is the second decoration, over the fill and under the
+        // content. It is the one that carries the side of the shape: the
+        // fill is always drawn without one.
+        ShapeDecoration outline() =>
             tester
-                    .widget<DecoratedBox>(
-                      find
-                          .descendant(
-                            of: find.byType(FallbackLocationButton),
-                            matching: find.byType(DecoratedBox),
-                          )
-                          .first,
+                    .widgetList<DecoratedBox>(
+                      find.descendant(
+                        of: find.byType(FallbackLocationButton),
+                        matching: find.byType(DecoratedBox),
+                      ),
                     )
+                    .elementAt(1)
                     .decoration
                 as ShapeDecoration;
         final Row content = tester.widget(
@@ -332,14 +334,14 @@ void main() {
         );
         expect(find.text('Current Location'), findsOneWidget);
         expect(content.children, hasLength(1));
-        expect(shape().shape, InsetBorder(const RoundedRectangleBorder(), 0));
+        expect(outline().shape, InsetBorder(const RoundedRectangleBorder(), 0));
 
         final TestGesture gesture = await tester.startGesture(
           tester.getCenter(find.byType(OneTapLocationButton)),
         );
         await tester.pumpAndSettle();
 
-        expect(shape().shape, InsetBorder(const RoundedRectangleBorder(), 0));
+        expect(outline().shape, InsetBorder(const RoundedRectangleBorder(), 0));
         await gesture.cancel();
       },
       variant: onIOS,
