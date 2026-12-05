@@ -9,14 +9,20 @@
   package still has no dependencies, and still works from Flutter 3.44.
 * The button looks the same. Its sizes, its typography, its state layer, its
   outline and the corners it takes while pressed all still follow Material 3,
-  which is what the system button on Android follows. Twelve of the fourteen
-  pixel references in the test suite were recorded from the Material button
-  and are unchanged.
+  which is what the system button on Android follows. All fourteen pixel
+  references in the test suite were recorded from the Material button and are
+  unchanged.
 * A press no longer spreads an ink ripple from where it landed. Material drew
   that with a fragment shader that has left the SDK along with it. The button
   answers a press the way the system button does, by taking its pressed
-  corners, and lights a state layer under a pointer and under the keyboard
-  focus.
+  corners and lighting a state layer that fades with them, and it lights a
+  state layer under a pointer and under the keyboard focus as well.
+* A pointer resting on the button no longer raises it by a pixel. The shadow
+  under a hovered button was elevation of the Material it was drawn on.
+* A change to `cornerRadius`, `androidStrokeColor` or `androidStrokeWidth`
+  while the button is on screen now takes effect in the frame it is made in.
+  Material moved the corners and the outline to their new values over 200
+  milliseconds. A press still takes its corners over that time.
 * **Breaking.** `backgroundColor` and `foregroundColor`, when null, were the
   `secondaryContainer` and `onSecondaryContainer` of the ambient theme. They
   are now the Material 3 baseline values of those two roles, in their light or

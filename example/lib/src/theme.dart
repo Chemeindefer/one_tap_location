@@ -10,7 +10,10 @@ import 'package:flutter/material.dart';
 
 /// Builds the theme of the example app for [brightness].
 ///
-/// The fallback button on Android takes its colors from the color scheme.
+/// The package draws the fallback button on Android from colors of its own
+/// and reads no theme, so the scheme here colors the rest of the app. An
+/// application that wants the button to follow its scheme names the colors in
+/// the style it gives the button.
 ThemeData buildExampleTheme(Brightness brightness) {
   final ExampleColors colors = ExampleColors.forBrightness(brightness);
   return ThemeData(
