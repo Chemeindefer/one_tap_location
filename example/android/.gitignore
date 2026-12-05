@@ -12,3 +12,7 @@ GeneratedPluginRegistrant.java
 key.properties
 **/*.keystore
 **/*.jks
+
+# Gradle writes its problems report here. Everything else the build produces
+# goes to ../build, which the example ignores already.
+/build/
