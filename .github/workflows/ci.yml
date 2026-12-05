@@ -31,8 +31,11 @@ jobs:
         run: dart format --output=none --set-exit-if-changed .
       - name: Analyze the package and the example
         run: flutter analyze
+      # The pixel references carry the golden tag. They are recorded on one
+      # machine and compared byte for byte, which another platform and
+      # another Flutter do not reproduce. See dart_test.yaml.
       - name: Test the package
-        run: flutter test
+        run: flutter test --exclude-tags golden
       - name: Test the example
         run: flutter test
         working-directory: example
@@ -53,7 +56,7 @@ jobs:
       - name: Analyze the package and the example
         run: flutter analyze
       - name: Test the package
-        run: flutter test
+        run: flutter test --exclude-tags golden
       - name: Test the example
         run: flutter test
         working-directory: example

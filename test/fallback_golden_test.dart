@@ -5,6 +5,16 @@
 // Pixel reference for the fallback button. Every case here was recorded while
 // the button was still built from a Material filled button, and still comes
 // out the same now that it is drawn without one.
+//
+// The images are compared byte for byte, and the rasterizer that produced
+// them is the one of a machine and of a Flutter release, so they are a
+// reference for the machine the package is developed on rather than a check
+// that travels. They carry the golden tag for that reason, continuous
+// integration leaves that tag out, and `flutter test` records them again
+// with --update-goldens. Read a difference before accepting one.
+
+@Tags(<String>['golden'])
+library;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';

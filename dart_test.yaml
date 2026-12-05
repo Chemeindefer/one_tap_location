@@ -1,0 +1,6 @@
+# The pixel references of the fallback button are recorded on the machine the
+# package is developed on. Another platform or another Flutter rasterizes them
+# differently, so continuous integration runs `flutter test --exclude-tags
+# golden` and the comparison stays with the machine that records it.
+tags:
+  golden:
