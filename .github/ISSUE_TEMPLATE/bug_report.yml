@@ -1,0 +1,93 @@
+name: Bug report
+description: Something the package does that it should not, or does not do that it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        What the system location button does differs by platform and by
+        version, and a few of the differences surprise people. Before filing,
+        it is worth checking whether the behaviour is one of the ones the
+        [README](https://github.com/Chemeindefer/one_tap_location#readme)
+        already describes.
+  - type: checkboxes
+    attributes:
+      label: Searched the issues
+      options:
+        - label: I looked through the open and closed issues for this one.
+          required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: >-
+        What the app did, what the button did, and what you expected it to do
+        instead. Steps that reach it, if it takes any.
+    validations:
+      required: true
+  - type: dropdown
+    id: platforms
+    attributes:
+      label: Platforms
+      description: Where it happens. Pick both if it happens on both.
+      multiple: true
+      options:
+        - Android
+        - iOS
+        - Another platform
+    validations:
+      required: true
+  - type: input
+    id: platform-version
+    attributes:
+      label: Platform version and device
+      description: >-
+        For Android, the version with its API level, and whether it is a device
+        or an emulator. For iOS, the version, and whether it is a device or the
+        simulator.
+      placeholder: Android 16 (API 36), Pixel 8 emulator
+    validations:
+      required: true
+  - type: input
+    id: package-version
+    attributes:
+      label: Package version
+      description: The version of one_tap_location the app resolves.
+      placeholder: 0.2.0
+    validations:
+      required: true
+  - type: textarea
+    id: flutter-version
+    attributes:
+      label: Flutter version
+      description: The whole output of `flutter --version`.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: availability
+    attributes:
+      label: Availability
+      description: >-
+        What `await OneTapLocationButton.checkAvailability()` reports on that
+        device, if the report is about which button is shown or about what it
+        can obtain.
+      placeholder: OneTapLocationAvailability(system)
+  - type: textarea
+    id: result
+    attributes:
+      label: What the button reported
+      description: >-
+        The `OneTapLocationResult` the button reported, if it reported one, or
+        the error and its stack trace. The diagnostics of
+        `OneTapLocationController` are worth adding where the report is about a
+        tap that answered nothing.
+      render: text
+  - type: textarea
+    id: sample
+    attributes:
+      label: A sample that shows it
+      description: >-
+        The smallest widget tree that shows it, or a link to a repository that
+        does. Not required, and it shortens most reports to one exchange.
+      render: Dart

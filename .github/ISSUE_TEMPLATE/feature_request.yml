@@ -1,0 +1,30 @@
+name: Feature request
+description: Something the package could do for an app and does not.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What it would let an app do
+      description: >-
+        What the app is trying to build, and what the package would have to
+        offer for it. What the platforms themselves offer for it, where you
+        know.
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: What you do today instead
+      description: >-
+        How the app works around it now, if it does, and what that costs.
+  - type: dropdown
+    id: platforms
+    attributes:
+      label: Platforms
+      description: Where it would apply.
+      multiple: true
+      options:
+        - Android
+        - iOS
+        - Both
