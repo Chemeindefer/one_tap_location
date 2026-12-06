@@ -334,6 +334,43 @@ void main() {
     variant: TargetPlatformVariant.only(TargetPlatform.linux),
   );
 
+  testWidgets(
+    'stops checking the attachment of a controller the app disposed',
+    (WidgetTester tester) async {
+      // The check runs once the frame is complete, so that a button which
+      // replaces another can attach before its predecessor detaches. An
+      // application that disposes the controller in that window leaves two
+      // buttons attached to a controller whose state no longer means
+      // anything, and gets no assertion about it. Disposed here rather than
+      // in a tear down, which would dispose it twice.
+      final OneTapLocationController controller = OneTapLocationController();
+      tester.binding.addPostFrameCallback((Duration timeStamp) {
+        controller.dispose();
+      });
+
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Column(
+            children: <Widget>[
+              OneTapLocationButton(
+                controller: controller,
+                onResult: (OneTapLocationResult result) {},
+              ),
+              OneTapLocationButton(
+                controller: controller,
+                onResult: (OneTapLocationResult result) {},
+              ),
+            ],
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.linux),
+  );
+
   testWidgets('forwards progress, results and diagnostics', (
     WidgetTester tester,
   ) async {
