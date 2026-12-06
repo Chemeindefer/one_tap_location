@@ -243,6 +243,22 @@ void main() {
     ];
   }
 
+  List<Object?> callsToView(int id, String method) {
+    return <Object?>[
+      for (final ({int viewId, MethodCall call}) viewCall in viewCalls)
+        if (viewCall.viewId == id && viewCall.call.method == method)
+          viewCall.call.arguments,
+    ];
+  }
+
+  Object? creationStyle(
+    ({String channel, Map<Object?, Object?> arguments}) create,
+  ) {
+    return const StandardMessageCodec().decodeMessage(
+      ByteData.sublistView(create.arguments['params']! as Uint8List),
+    );
+  }
+
   Widget buildButton({
     Key? key,
     ValueChanged<OneTapLocationResult>? onResult,
@@ -922,12 +938,9 @@ void main() {
           createCalls.single;
       expect(create.channel, SystemChannels.platform_views.name);
       expect(create.arguments['hybrid'], isTrue);
-      expect(
-        const StandardMessageCodec().decodeMessage(
-          ByteData.sublistView(create.arguments['params']! as Uint8List),
-        ),
-        <String, Object?>{'androidLabel': 'usePreciseLocation'},
-      );
+      expect(creationStyle(create), <String, Object?>{
+        'androidLabel': 'usePreciseLocation',
+      });
     }, variant: onAndroid);
 
     testWidgets('uses hybrid composition++ when the app enables it', (
@@ -956,15 +969,7 @@ void main() {
 
       expect(createdViewIds, hasLength(2));
       expect(controller.isLocating, isFalse);
-      expect(
-        <Object?>[
-          for (final ({int viewId, MethodCall call}) viewCall in viewCalls)
-            if (viewCall.viewId == createdViewIds.last &&
-                viewCall.call.method == 'setVisible')
-              viewCall.call.arguments,
-        ],
-        <Object?>[true],
-      );
+      expect(callsToView(createdViewIds.last, 'setVisible'), <Object?>[true]);
     }, variant: onAndroid);
 
     testWidgets('checks for the system button once', (
@@ -1923,6 +1928,63 @@ void main() {
       expect(callsTo('setStyle'), <Object?>[
         <String, Object?>{'androidLabel': 'sharePreciseLocation'},
       ]);
+    }, variant: onAndroid);
+
+    testWidgets(
+      'sends a style that changed while a replacement was created',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(buildButton());
+        await _settle(tester);
+        deferCreation = true;
+        tester.view.devicePixelRatio = 3.5;
+        addTearDown(tester.view.resetDevicePixelRatio);
+        await tester.pump();
+
+        await tester.pumpWidget(
+          buildButton(
+            style: const OneTapLocationButtonStyle(
+              androidLabel: AndroidLocationButtonLabel.sharePreciseLocation,
+            ),
+          ),
+        );
+        pendingCreations.single.complete();
+        await _settle(tester);
+
+        expect(createdViewIds, hasLength(2));
+        // The replacement was created before the style changed, so the style it
+        // carries is the one the button was given at the time.
+        expect(creationStyle(createCalls.last), <String, Object?>{
+          'androidLabel': 'preciseLocation',
+        });
+        expect(callsToView(createdViewIds.last, 'setStyle'), <Object?>[
+          <String, Object?>{'androidLabel': 'sharePreciseLocation'},
+        ]);
+      },
+      variant: onAndroid,
+    );
+
+    testWidgets('creates a replacement with the style of the same frame', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(buildButton());
+      await _settle(tester);
+      tester.view.devicePixelRatio = 3.5;
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        buildButton(
+          style: const OneTapLocationButtonStyle(
+            androidLabel: AndroidLocationButtonLabel.sharePreciseLocation,
+          ),
+        ),
+      );
+      await _settle(tester);
+
+      expect(createdViewIds, hasLength(2));
+      expect(creationStyle(createCalls.last), <String, Object?>{
+        'androidLabel': 'sharePreciseLocation',
+      });
+      expect(callsToView(createdViewIds.last, 'setStyle'), isEmpty);
     }, variant: onAndroid);
 
     testWidgets('reports a system button that cannot be shown', (

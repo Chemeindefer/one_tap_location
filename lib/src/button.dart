@@ -301,6 +301,8 @@ class _OneTapLocationButtonState extends State<OneTapLocationButton> {
   ({OneTapLocationButtonType buttonType, Size iosButtonSize})? _standIn;
 
   MethodChannel? _viewChannel;
+
+  /// The style that the view behind [_viewChannel] was last given.
   Map<String, Object?>? _nativeStyle;
   bool _isLocating = false;
 
@@ -317,6 +319,14 @@ class _OneTapLocationButtonState extends State<OneTapLocationButton> {
 
   // Android.
   AndroidEmbedding? _androidEmbedding;
+
+  /// The style that the Android view last created was created with.
+  ///
+  /// A view that replaces another is created frames before it reports in, and
+  /// [_viewChannel] addresses the view it replaces until then, so the style
+  /// the replacement already carries is held here instead of in
+  /// [_nativeStyle].
+  Map<String, Object?>? _androidCreationStyle;
   ModalRoute<Object?>? _route;
   final List<ScrollPosition> _scrollPositions = <ScrollPosition>[];
   bool _isFullyVisible = false;
@@ -617,9 +627,7 @@ class _OneTapLocationButtonState extends State<OneTapLocationButton> {
     }
     _viewChannel = MethodChannel('$_viewType/$id')
       ..setMethodCallHandler(_handleViewCall);
-    if (_isIOS) {
-      _nativeStyle = _iosCreationStyle;
-    }
+    _nativeStyle = _isIOS ? _iosCreationStyle : _androidCreationStyle;
     _sendStyle();
     if (_isAndroid && _isShown) {
       _invokeView('setVisible', true);
@@ -796,7 +804,7 @@ class _OneTapLocationButtonState extends State<OneTapLocationButton> {
           },
       onCreatePlatformView: (PlatformViewCreationParams params) {
         final Map<String, Object?> style = encodeAndroidStyle(widget.style);
-        _nativeStyle = style;
+        _androidCreationStyle = style;
         final AndroidViewController controller =
             embedding == AndroidEmbedding.hybridCompositionPlusPlus
             ? PlatformViewsService.initHybridAndroidView(
