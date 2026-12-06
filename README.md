@@ -113,8 +113,8 @@ being determined after access was granted, `OneTapLocationController.isLocating`
 is true. When location services are turned off on the device, the result is
 `OneTapLocationFailed` with `OneTapLocationErrorCode.locationServicesDisabled`,
 so the app can ask the user to turn them on. The package shows no prompt of
-its own; the system or Google Play services may show one, which the package
-neither triggers nor can suppress.
+its own. On Android, Google Play services may show a warning of its own over
+the app, which the package neither triggers nor can suppress.
 
 `position.altitude` is the altitude above mean sea level. It is null when
 `position.isPrecise` is false, on Android 13 and earlier, and whenever no valid

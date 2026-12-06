@@ -16,9 +16,9 @@ enum OneTapLocationErrorCode {
   /// Location services are turned off on the device.
   ///
   /// The package does not ask the user to turn them on, so the app can explain
-  /// that they are needed; the user turns them on in the system settings. The
-  /// system may show a prompt of its own, which the package neither triggers
-  /// nor can suppress.
+  /// that they are needed; the user turns them on in the system settings. On
+  /// Android, Google Play services may show a warning of its own over the app,
+  /// which the package neither triggers nor can suppress.
   locationServicesDisabled,
 
   /// The platform reported an error that no other code describes.
