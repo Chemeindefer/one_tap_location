@@ -26,10 +26,14 @@
 * **Breaking.** `backgroundColor` and `foregroundColor`, when null, were the
   `secondaryContainer` and `onSecondaryContainer` of the ambient theme. They
   are now the Material 3 baseline values of those two roles, in their light or
-  dark form according to the brightness of the screen. An application whose
-  color scheme is the default sees no change, and one that names colors in the
-  style sees no change. An application with a color scheme of its own, and no
-  colors in the style, now gets the baseline colors and should name its own:
+  dark form according to the brightness of the screen. An application that
+  names colors in the style sees no change, and neither does one whose color
+  scheme is the default and whose theme follows the screen. An application
+  with a color scheme of its own, and no colors in the style, now gets the
+  baseline colors, and so does one that chooses its own brightness, through a
+  theme mode or a switch of its own: the button now takes the form that
+  matches the screen rather than the one that matches the application. Both
+  should name their own colors:
 
   ```dart
   final ColorScheme colors = Theme.of(context).colorScheme;
