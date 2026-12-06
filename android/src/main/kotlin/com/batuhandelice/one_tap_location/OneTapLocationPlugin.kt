@@ -44,6 +44,10 @@ class OneTapLocationPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodC
                 override fun onHostResumed(activity: Activity) {
                     confirmationTracker.onHostResumed(activity)
                 }
+
+                override fun onHostDetached(activity: Activity) {
+                    confirmationTracker.onHostDetached(activity)
+                }
             },
         )
     }

@@ -78,6 +78,21 @@ internal class ConfirmationTracker(
         }
     }
 
+    /**
+     * Called when the lifecycle of [host] stops being forwarded to the tracker.
+     *
+     * A wait that is kept here is kept for the life of the process, together with the activity it
+     * is keyed by, because no event of that activity arrives to end it. The wait is kept only while
+     * another engine of the process still shows a button in the activity, which is also the only
+     * case in which the lifecycle still arrives: a button reports a host for as long as the engine
+     * that owns it is attached to one.
+     */
+    fun onHostDetached(host: Any) {
+        if (buttons.none { it.host === host }) {
+            reset(host)
+        }
+    }
+
     fun onHostStopped(host: Any) {
         // The confirmation never stops the host, so the user left the app instead.
         reset(host)

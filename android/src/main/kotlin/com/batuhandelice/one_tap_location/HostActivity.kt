@@ -18,6 +18,9 @@ internal class HostActivity : Application.ActivityLifecycleCallbacks {
         fun onHostStopped(activity: Activity) = Unit
 
         fun onHostResumed(activity: Activity) = Unit
+
+        /** Called when the lifecycle of [activity] stops being forwarded. */
+        fun onHostDetached(activity: Activity) = Unit
     }
 
     var activity: Activity? = null
@@ -35,7 +38,10 @@ internal class HostActivity : Application.ActivityLifecycleCallbacks {
     fun detach() {
         val current = activity ?: return
         current.application.unregisterActivityLifecycleCallbacks(this)
+        // Cleared before the listeners are told, so that a listener which asks for the host of a
+        // button of this engine is answered with none.
         activity = null
+        dispatch { it.onHostDetached(current) }
     }
 
     fun addListener(listener: Listener) {
