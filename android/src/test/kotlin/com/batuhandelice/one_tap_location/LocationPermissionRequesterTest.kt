@@ -95,12 +95,33 @@ class LocationPermissionRequesterTest {
     }
 
     @Test
-    fun reportsAnInterruptedRequestAsCancelled() {
+    fun reportsARequestThatNeverReachedTheUserAsCancelled() {
+        host.onRequest = { requestCode ->
+            requester.onRequestPermissionsResult(requestCode, emptyArray(), intArrayOf())
+        }
+
+        request()
+
+        assertEquals(listOf(PermissionAnswer.CANCELLED), answers)
+    }
+
+    @Test
+    fun reportsADialogThatAnsweredWithoutResultsAsDenied() {
         request()
 
         answerDialog()
 
-        assertEquals(listOf(PermissionAnswer.CANCELLED), answers)
+        assertEquals(listOf(PermissionAnswer.DENIED), answers)
+    }
+
+    @Test
+    fun keepsApproximateAccessWhenADialogAnswersWithoutResults() {
+        host.grantedPermissions += Manifest.permission.ACCESS_COARSE_LOCATION
+
+        request()
+        answerDialog()
+
+        assertEquals(listOf(PermissionAnswer.GRANTED), answers)
     }
 
     @Test

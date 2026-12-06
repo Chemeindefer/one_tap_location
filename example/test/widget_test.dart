@@ -301,7 +301,7 @@ void main() {
     expect(find.text('Access declined'), findsOneWidget);
     expect(
       find.text(
-        'You or a device policy declined this request. No location was shared.',
+        'Access was declined or left unanswered. No location was shared.',
       ),
       findsOneWidget,
     );
@@ -522,7 +522,7 @@ void main() {
     await tester.pump();
     expectHeading('Access declined', level: 2);
     expect(
-      tester.getSemantics(find.textContaining('You or a device policy')),
+      tester.getSemantics(find.textContaining('No location was shared')),
       isSemantics(isHeader: false),
     );
 

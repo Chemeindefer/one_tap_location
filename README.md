@@ -346,15 +346,19 @@ location is restricted to the system button (see [Availability](#availability)):
   Android 11 and later, once the user has denied access twice, the system
   denies later taps without showing the dialog; on Android 7 to 10, it does so
   once the user chooses not to be asked again.
-* On Android 11 and later, when the app has no location access, Android
-  reports a dialog that the user closes without answering, for example with
-  Back, as a denial, so the result is `OneTapLocationDenied` as well; this does
-  not count as one of the two denials. When the app already has approximate
-  access, closing the dialog keeps that access, and the tap continues as
-  described for approximate location. On Android 7 to 10, Back does not close
-  the dialog.
-* When the request is interrupted before the user answers, for example
-  because another permission request is in progress, the controller reports
+* When the user closes the dialog without answering, for example with Back,
+  the system reports either a denial or no answer at all, depending on the
+  build of its permission dialog, which Android updates separately from the
+  Android version. Where it reports no answer, the plugin reads the location
+  permissions of the app and reports what they hold, as the system does when
+  it answers, so the result is `OneTapLocationDenied` on either report. On the
+  devices tested, closing the dialog left the permissions as they were, so it
+  did not count as one of the two denials. When the app already has
+  approximate access, closing the dialog keeps that access, and the tap
+  continues as described for approximate location. On Android 7 to 10, Back
+  does not close the dialog.
+* When the request does not reach the user, because another permission request
+  is in progress, the controller reports
   `OneTapLocationDiagnostic.tapWithoutAuthorization`.
 
 ## Other location packages

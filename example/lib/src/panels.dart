@@ -874,8 +874,7 @@ class DeniedCard extends StatelessWidget {
       iconColor: colors.error,
       iconBackground: colors.errorSurface,
       title: 'Access declined',
-      text:
-          'You or a device policy declined this request. No location was shared.',
+      text: 'Access was declined or left unanswered. No location was shared.',
     );
   }
 }

@@ -40,7 +40,11 @@ final class OneTapLocationGranted extends OneTapLocationResult {
   String toString() => 'OneTapLocationGranted($position)';
 }
 
-/// Location access was denied by the user or by a device policy.
+/// Location access was not granted.
+///
+/// The user or a device policy declined it, or the permission dialog of the
+/// fallback button ended without reporting an answer while the app had no
+/// access.
 ///
 /// On Android 11 and later, once the user has denied access twice, the system
 /// denies later taps without showing its confirmation or its permission

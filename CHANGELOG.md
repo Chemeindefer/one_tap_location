@@ -59,6 +59,20 @@
   cleared only by an event that stops arriving once the engine has detached.
   An app with a cached engine and more than one activity could leave an
   activity behind for the life of the process that way.
+* A permission dialog of the fallback button that the user closes without
+  answering now reports the same result on every device. Android ends such a
+  dialog in one of two ways, depending on the build of its permission dialog,
+  which it updates separately from the Android version: reporting the location
+  permissions the app holds, or reporting nothing at all. The package read the
+  first and passed the second on as
+  `OneTapLocationDiagnostic.tapWithoutAuthorization`, so the same gesture gave
+  one device `OneTapLocationDenied` and the other no result at all, on the
+  callback an application is required to pass. Where Android reports nothing,
+  the package now reads those permissions itself, which is what Android does
+  where it reports them, so both devices give `OneTapLocationDenied`, or an
+  approximate position where approximate access was already granted. The
+  diagnostic is now reported only for a request that does not reach the user,
+  because another permission request is in progress.
 
 ## 0.1.3
 

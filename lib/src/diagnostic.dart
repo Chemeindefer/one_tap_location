@@ -29,11 +29,10 @@ enum OneTapLocationDiagnostic {
   /// taps that it ignores.
   ///
   /// For the fallback button, the diagnostic is reported only when the
-  /// permission request is interrupted before the user answers, for example
-  /// because another permission request is in progress. On Android 11 and
-  /// later, a permission dialog that the user closes without answering produces
-  /// a result instead: a denial, or an approximate position when approximate
-  /// access was granted before. On Android 7 to 10, Back does not close the
-  /// dialog.
+  /// permission request does not reach the user, because another permission
+  /// request is in progress. A permission dialog that the user closes without
+  /// answering produces a result instead: a denial, or an approximate position
+  /// when approximate access was granted before. On Android 7 to 10, Back does
+  /// not close the dialog.
   tapWithoutAuthorization,
 }

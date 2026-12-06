@@ -25,12 +25,11 @@ internal enum class PermissionAnswer(val wireName: String) {
 
     /**
      * Access was denied, including a dialog that the user closed without answering while the app
-     * had no location access, which Android 11 and later report as a denial. Before Android 11,
-     * Back does not close the dialog.
+     * had no location access. Before Android 11, Back does not close the dialog.
      */
     DENIED("denied"),
 
-    /** The request was interrupted before the user answered. */
+    /** The request never reached the user, because another request was in progress. */
     CANCELLED("cancelled"),
 }
 
@@ -55,6 +54,16 @@ internal interface PermissionHost {
 internal class LocationPermissionRequester {
     private val waitingCallbacks = ArrayList<(PermissionAnswer) -> Unit>()
 
+    /**
+     * The host of the request in progress, whose permissions are read when a dialog reports none.
+     *
+     * The permissions belong to the app rather than to the activity, so a host that the system has
+     * since destroyed reports them just as well. It is held no longer than the request it belongs
+     * to.
+     */
+    private var requestedHost: PermissionHost? = null
+    private var isAnsweringWithoutDialog = false
+
     fun request(host: PermissionHost, callback: (PermissionAnswer) -> Unit) {
         if (host.isGranted(Manifest.permission.ACCESS_FINE_LOCATION) ||
             (
@@ -67,7 +76,17 @@ internal class LocationPermissionRequester {
         }
         waitingCallbacks += callback
         if (waitingCallbacks.size == 1) {
-            host.requestPermissions(LOCATION_PERMISSIONS.toTypedArray(), REQUEST_CODE)
+            requestedHost = host
+            // A request that the framework will not show is answered from the call itself, with no
+            // results; a dialog answers later, through the result of the activity that shows it.
+            // Nothing else answers during the call, so missing results here belong to a request
+            // that never reached the user.
+            isAnsweringWithoutDialog = true
+            try {
+                host.requestPermissions(LOCATION_PERMISSIONS.toTypedArray(), REQUEST_CODE)
+            } finally {
+                isAnsweringWithoutDialog = false
+            }
         }
     }
 
@@ -84,24 +103,43 @@ internal class LocationPermissionRequester {
         if (requestCode != REQUEST_CODE) {
             return false
         }
-        answer(permissionAnswer(permissions, grantResults))
+        answer(
+            permissionAnswer(permissions, grantResults, requestedHost, isAnsweringWithoutDialog),
+        )
         return true
     }
 
     private fun answer(answer: PermissionAnswer) {
         val callbacks = waitingCallbacks.toList()
         waitingCallbacks.clear()
+        requestedHost = null
         callbacks.forEach { it(answer) }
     }
 }
 
-/** Maps the results of a permission request. An interrupted request has no results. */
+/**
+ * Maps the results of a permission request.
+ *
+ * A request that never reached the user has no results and is answered from the request itself,
+ * which [isAnsweringWithoutDialog] reports. A dialog answers later, and some builds of the
+ * permission UI of the system end a dialog that the user closed without reporting results; the
+ * permissions that [host] holds are read instead, which is what the system reports for itself
+ * when it ends a dialog with them.
+ */
 internal fun permissionAnswer(
     permissions: Array<out String>,
     grantResults: IntArray,
+    host: PermissionHost?,
+    isAnsweringWithoutDialog: Boolean,
 ): PermissionAnswer =
     when {
-        grantResults.isEmpty() -> PermissionAnswer.CANCELLED
+        grantResults.isEmpty() && isAnsweringWithoutDialog -> PermissionAnswer.CANCELLED
+        grantResults.isEmpty() ->
+            if (host != null && LOCATION_PERMISSIONS.any(host::isGranted)) {
+                PermissionAnswer.GRANTED
+            } else {
+                PermissionAnswer.DENIED
+            }
         permissions.zip(grantResults.asList()).any { (permission, result) ->
             permission in LOCATION_PERMISSIONS && result == PackageManager.PERMISSION_GRANTED
         } -> PermissionAnswer.GRANTED

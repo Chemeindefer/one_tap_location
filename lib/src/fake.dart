@@ -160,9 +160,8 @@ final class FakeOneTapLocation {
 ///    access as well.
 ///  * [complete] with a [OneTapLocationDenied] result when the user denies
 ///    access, including a permission dialog of the fallback button that the
-///    user closes on Android 11 and later while the app has no location access,
-///    or after [grantAccess] when access is revoked while the position is
-///    determined.
+///    user closes while the app has no location access, or after [grantAccess]
+///    when access is revoked while the position is determined.
 ///  * [dismiss] when the tap ends without an answer, as described for
 ///    [OneTapLocationDiagnostic.tapWithoutAuthorization].
 final class FakeLocationRequest {
