@@ -37,7 +37,9 @@ const double _androidMaxHeight = 136;
 /// Routes ignore pointer events while they close, so a closing dialog, menu or
 /// sheet is not detected as covering the button. The delay outlasts the closing
 /// transitions of the dialogs, menus and modal bottom sheets of the Material
-/// library and of the dialogs and modal popups of the Cupertino library.
+/// library and of the dialogs and modal popups of the Cupertino library. The
+/// longest of those is the 335 milliseconds of a Cupertino modal popup, which
+/// a test holds this against rather than against a figure of its own.
 const Duration _showDelay = Duration(milliseconds: 350);
 
 /// Builds the button that a [OneTapLocationButton] shows on Android where the

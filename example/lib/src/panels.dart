@@ -243,6 +243,40 @@ class EmptyStateCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return const _DashedCard(
+      heading: 'NO LOCATION YET',
+      body: 'Tap the button below to share a single fix.',
+    );
+  }
+}
+
+/// Stands in for the result card where the device shows no location button,
+/// and the widget draws nothing to tap.
+class NoButtonCard extends StatelessWidget {
+  const NoButtonCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const _DashedCard(
+      heading: 'NO LOCATION BUTTON',
+      body:
+          'This device has none, so the widget takes no space below. '
+          'checkAvailability() reports it before the button is built, which '
+          'is where an app offers another way to pick a place.',
+    );
+  }
+}
+
+/// The dashed surface the cards use where there is nothing to report. The
+/// border lies outside the padding.
+class _DashedCard extends StatelessWidget {
+  const _DashedCard({required this.heading, required this.body});
+
+  final String heading;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
     final ExampleColors colors = ExampleColors.of(context);
     return CustomPaint(
       painter: DashedOutlinePainter(
@@ -261,7 +295,7 @@ class EmptyStateCard extends StatelessWidget {
               header: true,
               headingLevel: 2,
               child: Text(
-                'NO LOCATION YET',
+                heading,
                 textAlign: TextAlign.center,
                 style: monospaceStyle(
                   context,
@@ -273,7 +307,7 @@ class EmptyStateCard extends StatelessWidget {
             ),
             const SizedBox(height: 7),
             Text(
-              'Tap the button below to share a single fix.',
+              body,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,

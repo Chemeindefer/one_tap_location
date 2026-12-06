@@ -111,6 +111,23 @@ void main() {
     expect(shown(promptHint), findsOneWidget);
   }, variant: onAndroid);
 
+  testWidgets('says so where the device has no location button', (
+    WidgetTester tester,
+  ) async {
+    location.hasIOSSystemButton = false;
+    await startApp(tester);
+
+    expect(find.text('button: none'), findsOneWidget);
+    expect(find.byType(NoButtonCard), findsOneWidget);
+    expect(find.text('NO LOCATION BUTTON'), findsOneWidget);
+    // Nothing introduces a button that is not there, nothing invites a tap,
+    // and the widget itself takes no space.
+    expect(find.byType(EmptyStateCard), findsNothing);
+    expect(find.text('Share your location once'), findsNothing);
+    expect(shown(promptHint), findsNothing);
+    expect(tester.getSize(find.byType(OneTapLocationButton)), Size.zero);
+  }, variant: onIOS);
+
   testWidgets('introduces the fallback button', (WidgetTester tester) async {
     await startApp(tester);
 

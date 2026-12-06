@@ -27,6 +27,36 @@ final class LocationButtonStyleTests: XCTestCase {
     XCTAssertEqual(style.foregroundColor, UIColor(red: 1, green: 1, blue: 1, alpha: 1))
   }
 
+  // The Dart enums in their declaration order, which is also the order of
+  // the two system enums, so the index of each name is the raw value it must
+  // map to. The Kotlin side has the same test over all six of its own labels;
+  // a name mapped to the wrong case here ships a button with the wrong system
+  // text, with nothing to say so.
+  func testMapsEveryLabelToItsSystemLabel() {
+    let labels = [
+      "none",
+      "currentLocation",
+      "sendCurrentLocation",
+      "sendMyCurrentLocation",
+      "shareCurrentLocation",
+      "shareMyCurrentLocation",
+    ]
+
+    for (rawValue, label) in labels.enumerated() {
+      let style = LocationButtonStyle(arguments: ["iosLabel": label])
+      XCTAssertEqual(style.label.rawValue, rawValue, label)
+    }
+  }
+
+  func testMapsEveryIconToItsSystemIcon() {
+    let icons = ["none", "arrowFilled", "arrowOutline"]
+
+    for (rawValue, icon) in icons.enumerated() {
+      let style = LocationButtonStyle(arguments: ["iosIcon": icon])
+      XCTAssertEqual(style.icon.rawValue, rawValue, icon)
+    }
+  }
+
   func testUsesSystemDefaultsForMissingArguments() {
     let style = LocationButtonStyle(arguments: nil)
 

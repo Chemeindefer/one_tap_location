@@ -1319,6 +1319,53 @@ void main() {
       expect(callsTo('setVisible'), <Object?>[true, false, true]);
     }, variant: onAndroid);
 
+    testWidgets('waits out the longest closing transition of the SDK', (
+      WidgetTester tester,
+    ) async {
+      final GlobalKey<NavigatorState> navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        buildButton(
+          wrap: (Widget button) => MediaQuery.fromView(
+            view: tester.view,
+            child: Navigator(
+              key: navigator,
+              onGenerateRoute: (RouteSettings settings) =>
+                  pageRoute(Center(child: button)),
+            ),
+          ),
+        ),
+      );
+      await _settle(tester);
+
+      ModalRoute<Object?>? popup;
+      unawaited(
+        showCupertinoModalPopup<void>(
+          context: navigator.currentContext!,
+          builder: (BuildContext context) {
+            popup = ModalRoute.of(context);
+            return const SizedBox(height: 100);
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(callsTo('setVisible'), <Object?>[true, false]);
+
+      // A route ignores pointer events while it closes, so the delay starts
+      // as the popup starts closing. It has to outlast the transition, or the
+      // button is shown to the system while a route still covers it. The
+      // figure comes from the route rather than from this test, so that a
+      // longer transition in a later SDK fails here as well as a shorter
+      // delay in the package.
+      navigator.currentState!.pop();
+      await tester.pump();
+      await tester.pump(popup!.reverseTransitionDuration);
+      expect(find.byType(CupertinoPopupSurface), findsNothing);
+      expect(callsTo('setVisible'), <Object?>[true, false]);
+
+      await _settle(tester);
+      expect(callsTo('setVisible'), <Object?>[true, false, true]);
+    }, variant: onAndroid);
+
     testWidgets(
       'hides the system button under a dialog of an outer navigator',
       (WidgetTester tester) async {
@@ -2982,6 +3029,36 @@ void main() {
       variant: onAndroid,
     );
 
+    testWidgets('plays the click the platform plays for a tap', (
+      WidgetTester tester,
+    ) async {
+      // What Feedback.forTap did for the Material button, on the two
+      // platforms it plays a sound for. The sound rides the platform channel;
+      // the accessibility half of it is a message rather than a method call.
+      final List<MethodCall> platformCalls = <MethodCall>[];
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (
+        MethodCall call,
+      ) async {
+        platformCalls.add(call);
+        return null;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+
+      await tester.pumpWidget(buildButton());
+      await tester.pumpAndSettle();
+      await tapFallbackButton(tester);
+
+      expect(
+        <Object?>[
+          for (final MethodCall call in platformCalls)
+            if (call.method == 'SystemSound.play') call.arguments,
+        ],
+        <Object?>['SystemSoundType.click'],
+      );
+    }, variant: onAndroid);
+
     testWidgets('reports the position once access is granted', (
       WidgetTester tester,
     ) async {
@@ -2999,6 +3076,18 @@ void main() {
       expect(controller.isLocating, isFalse);
       expect(fallbackOnPressed(tester), isNull);
       expect(fallbackDecoration(tester).color, color);
+      // The button spends the whole permission dialog in this state, and a
+      // screen reader is told that it answers nothing while it lasts.
+      expect(
+        tester.getSemantics(fallbackShape()),
+        isSemantics(
+          label: 'Precise location',
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: false,
+          hasTapAction: false,
+        ),
+      );
 
       pendingPermissionRequests.single.complete('granted');
       await tester.pumpAndSettle();

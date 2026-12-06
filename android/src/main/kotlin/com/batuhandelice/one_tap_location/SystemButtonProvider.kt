@@ -13,6 +13,7 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Build
 import android.os.IBinder
+import android.util.Log
 import android.view.SurfaceControlViewHost
 import androidx.annotation.RequiresApi
 import java.lang.reflect.Constructor
@@ -25,6 +26,16 @@ import java.util.concurrent.Executor
 internal const val SYSTEM_BUTTON_API_LEVEL = 37
 
 private const val PERMISSION_UI_PACKAGE = "android.app.permissionui"
+
+/**
+ * The tag of the one warning the plugin writes.
+ *
+ * Every other failure reaches the application, through a result, an error on the method channel
+ * or a diagnostic. This one cannot: the platform interfaces are reached by reflection, and a
+ * signature that has moved is indistinguishable, from Dart, from a device without the render
+ * service. Both make the widget draw its fallback button and neither says why.
+ */
+private const val LOG_TAG = "one_tap_location"
 
 /**
  * The appearance of a system location button.
@@ -234,10 +245,21 @@ private class PermissionUiApi(
             return try {
                 resolve()
             } catch (exception: ReflectiveOperationException) {
+                logUnresolved(exception)
                 null
             } catch (error: LinkageError) {
+                logUnresolved(error)
                 null
             }
+        }
+
+        private fun logUnresolved(cause: Throwable) {
+            Log.w(
+                LOG_TAG,
+                "The system location button of $PERMISSION_UI_PACKAGE could not be reached on " +
+                    "API ${Build.VERSION.SDK_INT}. The fallback button is shown instead.",
+                cause,
+            )
         }
 
         private fun resolve(): PermissionUiApi {

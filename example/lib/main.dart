@@ -244,6 +244,8 @@ class _LocationScreenState extends State<LocationScreen>
     } else {
       final Widget card = switch (result) {
         _ when _controller.isLocating => const LocatingCard(),
+        null when buttonType == OneTapLocationButtonType.none =>
+          const NoButtonCard(),
         null => const EmptyStateCard(),
         OneTapLocationGranted(:final OneTapPosition position) => PositionCard(
           key: ObjectKey(position),
@@ -293,7 +295,12 @@ class _LocationScreenState extends State<LocationScreen>
     const String grantedHint =
         'Each tap grants access again — no alert after the first.';
     final String? hint = switch (_result) {
-      null when !_controller.isLocating && !_isTapWithoutAuthorization =>
+      // There is no button to tap where the device shows none.
+      null
+          when !_controller.isLocating &&
+              !_isTapWithoutAuthorization &&
+              widget.availability?.buttonType !=
+                  OneTapLocationButtonType.none =>
         promptHint,
       OneTapLocationGranted() when isIOS => grantedHint,
       _ => null,
