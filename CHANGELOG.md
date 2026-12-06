@@ -53,6 +53,12 @@
   Material 3 geometries agree on every style the button uses apart from the
   baseline they align text on, and a row that centers its children never reads
   that, so there is nothing left for the lookup to change.
+* The plugin no longer keeps an activity that was showing the Android 17
+  confirmation when the engine left it. The confirmation pauses the activity
+  without stopping it, and what the plugin remembered of that pause was
+  cleared only by an event that stops arriving once the engine has detached.
+  An app with a cached engine and more than one activity could leave an
+  activity behind for the life of the process that way.
 
 ## 0.1.3
 
