@@ -53,10 +53,10 @@ final class OneTapLocationGranted extends OneTapLocationResult {
 /// location access for the app in the system settings.
 ///
 /// On Android 17, the system reports a refused confirmation as a denial on
-/// some builds of its permission UI and reports nothing at all on others; its
-/// own reference documents the second behaviour. Where it reports nothing, the
-/// tap reports [OneTapLocationDiagnostic.tapWithoutAuthorization] instead of a
-/// result.
+/// some builds of its permission UI and reports nothing at all on others; the
+/// reference for `LocationButtonClient.onPermissionResult` documents the
+/// second behaviour. Where it reports nothing, the tap reports
+/// [OneTapLocationDiagnostic.tapWithoutAuthorization] instead of a result.
 final class OneTapLocationDenied extends OneTapLocationResult {
   /// Creates a denied result.
   const OneTapLocationDenied();

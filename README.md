@@ -239,10 +239,9 @@ the reference for `LocationButtonClient.onPermissionResult` documents a refusal
 as giving no answer, while an Android 17 emulator reported it as a denial. The
 plugin tells the confirmation apart from other screens that pause the app, such
 as a permission dialog of another plugin, by the activity that the system
-opens;
-where that activity cannot be identified, such screens report the diagnostic
-as well. The diagnostic is not reported while several buttons are shown,
-because the tapped one is unknown.
+opens; where that activity cannot be identified, such screens report the
+diagnostic as well. The diagnostic is not reported while several buttons are
+shown, because the tapped one is unknown.
 
 The fallback button on Android 7–16 is an ordinary widget, so none of these
 rules apply to it.
@@ -494,17 +493,17 @@ Once the user has denied access twice, the system denies later taps without
 showing its confirmation, and the user has to allow location access for the app
 in the system settings.
 
-Android 17 has no shipping hardware yet, so this behaviour was measured on an
-emulator. The system permission UI is a module that Android updates separately
-from the Android version, and its behaviour can differ between builds.
+The Android 17 behaviour described here was measured on an emulator. The
+system permission UI is a module that Android updates separately from the
+Android version, and its behaviour can differ between builds.
 
 ## Google Play location policy
 
 Google Play has announced location rules that take effect on January 27, 2027,
-with sixty-day self extensions available in the Play Console.
-This section summarizes the pages listed below as they read on December 7,
-2026. The pages, not this summary, define the policy, and the date has moved
-before: in early August 2026, the preview gave October 28, 2026.
+with sixty-day self extensions available in the Play Console. This section
+summarizes the pages listed below as they read on December 7, 2026. The pages,
+not this summary, define the policy, and the date has moved before: in early
+August 2026, the preview gave October 28, 2026.
 
 For apps that target Android 17 (API level 37) or later:
 

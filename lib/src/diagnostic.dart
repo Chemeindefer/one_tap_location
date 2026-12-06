@@ -33,10 +33,10 @@ enum OneTapLocationDiagnostic {
   /// are shown, because the tapped one is unknown. The system reports nothing
   /// for taps that it ignores.
   ///
-  /// For the fallback button, the diagnostic is reported when the permission
-  /// request does not reach the user, because another permission request is in
-  /// progress, and when the activity that shows the dialog goes away before
-  /// the dialog is answered. A permission dialog that the user closes without
+  /// For the fallback button, the diagnostic is reported for a request that
+  /// does not reach the user, because another permission request is in
+  /// progress, and for one left unanswered when the activity that shows the
+  /// dialog goes away. A permission dialog that the user closes without
   /// answering produces a result instead: a denial, or an approximate position
   /// when approximate access was granted before. On Android 7 to 10, Back does
   /// not close the dialog.
