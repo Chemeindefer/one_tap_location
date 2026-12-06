@@ -61,6 +61,37 @@ final OneTapLocationGranted _grantedLocation = OneTapLocationGranted(
 
 Widget _center(Widget button) => Center(child: button);
 
+/// A page that owns a controller and disposes it with its own state, which is
+/// what the README shows an application doing.
+class _ControllerOwner extends StatefulWidget {
+  const _ControllerOwner({required this.onResult});
+
+  final ValueChanged<OneTapLocationResult> onResult;
+
+  @override
+  State<_ControllerOwner> createState() => _ControllerOwnerState();
+}
+
+class _ControllerOwnerState extends State<_ControllerOwner> {
+  final OneTapLocationController _controller = OneTapLocationController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: OneTapLocationButton(
+        controller: _controller,
+        onResult: widget.onResult,
+      ),
+    );
+  }
+}
+
 Future<void> _settle(WidgetTester tester) async {
   await tester.pumpAndSettle();
   await tester.pump(_afterShowDelay);
@@ -786,7 +817,9 @@ void main() {
       expect(tester.getSize(find.byType(UiKitView)), const Size(205, 52));
     }, variant: onIOS);
 
-    testWidgets('has no baseline on iOS', (WidgetTester tester) async {
+    testWidgets('reports no baseline to the parent', (
+      WidgetTester tester,
+    ) async {
       await tester.pumpWidget(
         buildButton(
           wrap: (Widget button) => Center(
@@ -801,7 +834,22 @@ void main() {
       );
       await tester.pumpAndSettle();
       final RenderBox row = tester.renderObject(find.byType(Row));
+      final RenderBox box = tester.renderObject(
+        find.byType(OneTapLocationButton),
+      );
 
+      // CLLocationButton has no baseline. A baseline-aligned parent has only
+      // the label's to align to, so both sit at the top of the row; a button
+      // that reported a baseline of its own, which is taller than the label's,
+      // would push the label down by the difference.
+      final double rowTop = tester.getTopLeft(find.byType(Row)).dy;
+
+      expect(
+        box.getDryBaseline(box.constraints, TextBaseline.alphabetic),
+        isNull,
+      );
+      expect(tester.getTopLeft(find.byType(OneTapLocationButton)).dy, rowTop);
+      expect(tester.getTopLeft(find.text('Address')).dy, rowTop);
       expect(
         () => row.getDryLayout(const BoxConstraints(maxWidth: 400)),
         returnsNormally,
@@ -1162,6 +1210,39 @@ void main() {
           (AssertionError error) => error.message,
           'message',
           contains('unbounded width'),
+        ),
+      );
+    }, variant: onAndroid);
+
+    testWidgets('asserts the height the system button is given', (
+      WidgetTester tester,
+    ) async {
+      final List<Object> exceptions = <Object>[];
+      final FlutterExceptionHandler? previousHandler = FlutterError.onError;
+      FlutterError.onError = (FlutterErrorDetails details) {
+        exceptions.add(details.exception);
+      };
+
+      // Centered, or the unbounded width of a bare SizedBox asserts first.
+      await tester.pumpWidget(
+        buildButton(
+          wrap: (Widget button) =>
+              Center(child: SizedBox(width: 200, height: 200, child: button)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      FlutterError.onError = previousHandler;
+
+      expect(
+        exceptions.first,
+        isAssertionError.having(
+          (AssertionError error) => error.message,
+          'message',
+          allOf(
+            contains('the size Size(200.0, 200.0)'),
+            contains('at least 48.0 logical pixels in each direction'),
+            contains('at most 136.0 in height'),
+          ),
         ),
       );
     }, variant: onAndroid);
@@ -2856,12 +2937,12 @@ void main() {
         expect(
           fallbackDecoration(tester).color,
           background,
-          reason: '\$brightness',
+          reason: '$brightness',
         );
         expect(
           fallbackTextStyle(tester).color,
           foreground,
-          reason: '\$brightness',
+          reason: '$brightness',
         );
       }
     }, variant: onAndroid);
@@ -3040,6 +3121,72 @@ void main() {
       expect(results, isEmpty);
       expect(fallbackOnPressed(tester), isNotNull);
     }, variant: onAndroid);
+
+    testWidgets(
+      'answers a page that disposed its controller while locating',
+      (WidgetTester tester) async {
+        // The pattern the README shows: the page owns the controller and
+        // disposes it with its own state. A page left while a request is in
+        // progress detaches the button, which defers the notification to a
+        // microtask, and disposes the controller in the same frame, so the
+        // notification is made to a controller that is already gone.
+        final List<OneTapLocationResult> results = <OneTapLocationResult>[];
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: _ControllerOwner(onResult: results.add),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tapFallbackButton(tester);
+        pendingPermissionRequests.single.complete('granted');
+        await tester.pumpAndSettle();
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        pendingPositionRequests.single.complete();
+        await tester.pumpAndSettle();
+
+        expect(cancelledPositionRequestIds, positionRequestIds);
+        expect(results, isEmpty);
+      },
+      variant: onAndroid,
+    );
+
+    testWidgets(
+      'answers a controller disposed under a button still on screen',
+      (WidgetTester tester) async {
+        // Disposing a controller that a button on screen still holds is a
+        // mistake, and the two outcomes that reach the controller after it -
+        // the end of the progress and a diagnostic - are dropped rather than
+        // reported to a disposed notifier and a closed stream.
+        final OneTapLocationController controller = OneTapLocationController();
+        final List<OneTapLocationResult> results = <OneTapLocationResult>[];
+        await tester.pumpWidget(
+          buildButton(onResult: results.add, controller: controller),
+        );
+        await tester.pumpAndSettle();
+        await tapFallbackButton(tester);
+        pendingPermissionRequests.single.complete('granted');
+        await tester.pumpAndSettle();
+        expect(controller.isLocating, isTrue);
+
+        controller.dispose();
+        pendingPositionRequests.single.complete(_grantedResult);
+        await tester.pumpAndSettle();
+
+        expect(results, hasLength(1));
+        expect(results.single, isA<OneTapLocationGranted>());
+
+        await tapFallbackButton(tester);
+        expect(pendingPermissionRequests, hasLength(2));
+        pendingPermissionRequests.last.complete('cancelled');
+        await tester.pumpAndSettle();
+
+        expect(results, hasLength(1));
+        expect(tester.takeException(), isNull);
+      },
+      variant: onAndroid,
+    );
 
     testWidgets('reports that location services are turned off', (
       WidgetTester tester,
