@@ -12,6 +12,10 @@ const Map<String, String> versionedFiles = <String, String>{
   'ios/one_tap_location.podspec': r"^\s*s\.version\s*=\s*'(\S+)'$",
   'example/lib/src/plugin_version.dart':
       r"^const String pluginVersion = '(\S+)';$",
+  // The screenshots carry the version in the header of the example, so a
+  // release re-records them. The stamp is what makes a release that forgets
+  // them fail here instead of on pub.dev.
+  'doc/screenshots/RECORDED.md': r'^Recorded for version: (\S+)$',
 };
 
 void main() {
