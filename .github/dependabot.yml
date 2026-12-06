@@ -1,0 +1,20 @@
+# See the Dependabot documentation for all configuration options:
+# https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference
+
+version: 2
+updates:
+  # The actions in ci.yml are pinned to commits, which no longer move when a
+  # release moves its tag, so something has to tell this repository that a
+  # release happened at all.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      all-github-actions:
+        patterns: ["*"]
+    # Patch releases of an action are too chatty to raise one at a time, and
+    # the commit pin is what keeps the moving tag from mattering.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-patch"]

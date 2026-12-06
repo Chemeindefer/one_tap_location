@@ -11,6 +11,17 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Nothing here writes to the repository, and no step reads the token. The
+# checkouts are told not to leave it in .git/config either, where the
+# third-party build code that pub, Gradle and CocoaPods resolve would be able
+# to read it.
+permissions:
+  contents: read
+
+# Every action is pinned to a commit, with its release in the comment beside
+# it, so that a tag moved under the repository cannot change what runs here.
+# actions/cache, which flutter-action reaches through its own action.yaml,
+# stays on a moving tag; no pin in this file reaches it.
 jobs:
   dart:
     # The lowest Flutter the pubspec allows. The formatter check lives here
@@ -20,8 +31,10 @@ jobs:
     name: Dart on the lowest supported Flutter
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
           flutter-version: '3.44.0'
@@ -47,8 +60,10 @@ jobs:
     name: Dart on the current stable Flutter
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
           cache: true
@@ -62,15 +77,18 @@ jobs:
         working-directory: example
 
   android:
-    name: Android unit tests
+    name: Android unit tests and build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '17'
-      - uses: subosito/flutter-action@v2
+          cache: gradle
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
           cache: true
@@ -81,16 +99,31 @@ jobs:
       - name: Generate the Android build files
         run: flutter build apk --debug --config-only
         working-directory: example
-      - name: Test the plugin
-        run: ./gradlew --no-daemon :one_tap_location:testDebugUnitTest
+      # One invocation, so that Gradle configures the build once: the plugin's
+      # unit tests, and then the manifest merge, the resource link and the
+      # Kotlin of the example's app module, which nothing else here compiles.
+      # assembleDebug would cover those too, but the Flutter Gradle plugin
+      # forces a synthetic CMake project on an app with no native code of its
+      # own, to pin the NDK to the version the engine was built with, and the
+      # runner image ships three other versions, so every run would download
+      # one.
+      - name: Test the plugin and build the example
+        run: >-
+          ./gradlew --no-daemon
+          :one_tap_location:testDebugUnitTest
+          :app:processDebugMainManifest
+          :app:processDebugResources
+          :app:compileDebugSources
         working-directory: example/android
 
   ios:
     name: iOS unit tests
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
           cache: true
