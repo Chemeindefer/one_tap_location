@@ -25,23 +25,25 @@ import 'package:one_tap_location_example/src/theme.dart';
 import 'ios_button_size.dart';
 
 /// Roboto as the Flutter SDK downloads it for Material tests.
+///
+/// The flutter tool exports FLUTTER_ROOT to the tests it runs and the Material
+/// fonts are in every cache, so a run without them is a broken run rather than
+/// a machine without the font.
 final String? _robotoDirectory = switch (Platform.environment['FLUTTER_ROOT']) {
   final String flutterRoot => '$flutterRoot/bin/cache/artifacts/material_fonts',
   null => null,
 };
 
-/// A monospaced font with the character width of Android's monospace font,
-/// available on macOS.
-const String _monospaceFontFile =
-    '/System/Library/Fonts/Supplemental/Courier New.ttf';
+/// A monospaced font checked in beside these tests, so that every machine
+/// measures the same glyphs.
+///
+/// It stands in for both families the example asks for. Its advance is 0.6 of
+/// its em square, which is the advance of the monospace family that Android
+/// resolves, and within a third of a percent of Menlo's on iOS and macOS.
+const String _monospaceFontFile = 'test/fonts/RobotoMono-Regular.ttf';
 
-/// Whether text in these tests has the metrics it has on an Android device.
-/// Without these fonts, the tests fall back to the square test font and skip
-/// the checks that depend on exact widths.
-final bool _hasDeviceFonts =
-    _robotoDirectory != null &&
-    Directory(_robotoDirectory!).existsSync() &&
-    File(_monospaceFontFile).existsSync();
+/// The families the example asks a monospaced font for.
+const List<String> _monospaceFamilies = <String>['monospace', 'Menlo'];
 
 Future<void> _loadFont(String family, List<String> files) async {
   final FontLoader loader = FontLoader(family);
@@ -55,14 +57,22 @@ void main() {
   late FakeOneTapLocation location;
 
   setUpAll(() async {
-    if (!_hasDeviceFonts) {
-      return;
+    final String? robotoDirectory = _robotoDirectory;
+    if (robotoDirectory == null || !Directory(robotoDirectory).existsSync()) {
+      fail(
+        'These tests measure text and need the fonts an Android device lays '
+        'it out with. Roboto was not found at '
+        '${robotoDirectory ?? r'$FLUTTER_ROOT/bin/cache/artifacts/material_fonts'}'
+        '; run flutter precache, and run the tests through the flutter tool.',
+      );
     }
     await _loadFont('Roboto', <String>[
       for (final String style in <String>['Regular', 'Medium', 'Bold'])
-        '$_robotoDirectory/Roboto-$style.ttf',
+        '$robotoDirectory/Roboto-$style.ttf',
     ]);
-    await _loadFont('monospace', <String>[_monospaceFontFile]);
+    for (final String family in _monospaceFamilies) {
+      await _loadFont(family, <String>[_monospaceFontFile]);
+    }
   });
 
   setUp(() {
@@ -165,7 +175,7 @@ void main() {
   // Checks that no word of the texts breaks across lines. Only Android text
   // has device metrics in these tests.
   void expectWholeWords(List<String> texts) {
-    if (defaultTargetPlatform != TargetPlatform.android || !_hasDeviceFonts) {
+    if (defaultTargetPlatform != TargetPlatform.android) {
       return;
     }
     for (final String text in texts) {
@@ -439,7 +449,6 @@ void main() {
       }
     },
     variant: TargetPlatformVariant.only(TargetPlatform.android),
-    skip: !_hasDeviceFonts,
   );
 
   for (final double width in const <double>[360, 384, 393, 402, 412]) {
@@ -506,7 +515,6 @@ void main() {
           }
         },
         variant: TargetPlatformVariant.only(TargetPlatform.android),
-        skip: !_hasDeviceFonts,
       );
     }
   }
@@ -541,7 +549,6 @@ void main() {
       expect(tester.getRect(find.byType(TextButton)).left, label.left);
     },
     variant: TargetPlatformVariant.only(TargetPlatform.android),
-    skip: !_hasDeviceFonts,
   );
 
   testWidgets(
@@ -588,6 +595,5 @@ void main() {
       expectFooterSpacing(tester);
     },
     variant: TargetPlatformVariant.only(TargetPlatform.android),
-    skip: !_hasDeviceFonts,
   );
 }
