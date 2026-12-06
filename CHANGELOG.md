@@ -1,10 +1,10 @@
 ## 0.2.0
 
-* Draws the fallback button on Android 7-16 without Material. The Material
-  design library has left the SDK, and `package:flutter/material.dart` is
-  deprecated in favour of `package:material_ui`; a package that imports either
-  of them forces that choice on every application that depends on it, and
-  leaves applications on the other one to bridge two separate theme worlds.
+* Draws the fallback button on Android 7-16 without Material.
+  `package:flutter/material.dart` is deprecated in favour of
+  `package:material_ui`; a package that imports either of them forces that
+  choice on every application that depends on it, and leaves applications on
+  the other one to bridge two separate theme worlds.
   The button is drawn from `package:flutter/widgets.dart` alone instead. The
   package still has no dependencies, and still works from Flutter 3.44.
 * The button looks the same. Its sizes, its typography, its state layer, its
@@ -12,11 +12,12 @@
   which is what the system button on Android follows. All fourteen pixel
   references in the test suite were recorded from the Material button and are
   unchanged.
-* A press no longer spreads an ink ripple from where it landed. Material drew
-  that with a fragment shader that has left the SDK along with it. The button
-  answers a press the way the system button does, by taking its pressed
-  corners and lighting a state layer that fades with them, and it lights a
-  state layer under a pointer and under the keyboard focus as well.
+* A press no longer spreads an ink ripple from where it landed. Material
+  draws that with a fragment shader that ships inside the Material library and
+  that nothing outside it loads. The button answers a press the way the system
+  button does, by taking its pressed corners and lighting a state layer that
+  fades with them, and it lights a state layer under a pointer and under the
+  keyboard focus as well.
 * A pointer resting on the button no longer raises it by a pixel. The shadow
   under a hovered button was elevation of the Material it was drawn on.
 * A change to `cornerRadius`, `androidStrokeColor` or `androidStrokeWidth`
@@ -53,6 +54,15 @@
   Material 3 geometries agree on every style the button uses apart from the
   baseline they align text on, and a row that centers its children never reads
   that, so there is nothing left for the lookup to change.
+* A system button on Android 17 and later now takes a style that changes while
+  the button is being created again. The embedding draws a native view at the
+  pixel ratio the view was created with, so a change of the pixel ratio creates
+  the button again, and the channel of the outgoing view answers until the
+  replacement reports in. A style sent in that window went to the outgoing view
+  and was recorded as the style the button carries, so a button whose style
+  changed while a foldable unfolded, or while the window moved to a display of
+  another density, showed the old label or the old colors until something
+  changed the style again.
 * The plugin no longer keeps an activity that was showing the Android 17
   confirmation when the engine left it. The confirmation pauses the activity
   without stopping it, and what the plugin remembered of that pause was
@@ -71,8 +81,9 @@
   the package now reads those permissions itself, which is what Android does
   where it reports them, so both devices give `OneTapLocationDenied`, or an
   approximate position where approximate access was already granted. The
-  diagnostic is now reported only for a request that does not reach the user,
-  because another permission request is in progress.
+  diagnostic is now reported for a request that does not reach the user,
+  because another permission request is in progress, and for one left
+  unanswered when the activity that shows the dialog goes away.
 
 ## 0.1.3
 

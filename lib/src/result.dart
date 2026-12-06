@@ -51,6 +51,12 @@ final class OneTapLocationGranted extends OneTapLocationResult {
 /// dialog. On Android 7 to 10, the fallback button is denied without a dialog
 /// once the user chooses not to be asked again. The user can then allow
 /// location access for the app in the system settings.
+///
+/// On Android 17, the system reports a refused confirmation as a denial on
+/// some builds of its permission UI and reports nothing at all on others; its
+/// own reference documents the second behaviour. Where it reports nothing, the
+/// tap reports [OneTapLocationDiagnostic.tapWithoutAuthorization] instead of a
+/// result.
 final class OneTapLocationDenied extends OneTapLocationResult {
   /// Creates a denied result.
   const OneTapLocationDenied();

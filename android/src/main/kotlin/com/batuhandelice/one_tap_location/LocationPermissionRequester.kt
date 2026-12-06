@@ -29,7 +29,10 @@ internal enum class PermissionAnswer(val wireName: String) {
      */
     DENIED("denied"),
 
-    /** The request never reached the user, because another request was in progress. */
+    /**
+     * The request went unanswered: it never reached the user because another request was in
+     * progress, or the activity that shows the dialog went away before the user answered.
+     */
     CANCELLED("cancelled"),
 }
 

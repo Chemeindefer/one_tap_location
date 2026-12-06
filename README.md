@@ -112,8 +112,9 @@ A result is reported only once the outcome is known. While the position is
 being determined after access was granted, `OneTapLocationController.isLocating`
 is true. When location services are turned off on the device, the result is
 `OneTapLocationFailed` with `OneTapLocationErrorCode.locationServicesDisabled`,
-so the app can ask the user to turn them on; neither platform shows a prompt
-of its own for this case.
+so the app can ask the user to turn them on. The package shows no prompt of
+its own; the system or Google Play services may show one, which the package
+neither triggers nor can suppress.
 
 `position.altitude` is the altitude above mean sea level. It is null when
 `position.isPrecise` is false, on Android 13 and earlier, and whenever no valid
@@ -230,10 +231,15 @@ When the font size or the display size changes while the app runs, the widget
 replaces the system button, which is missing for a moment. A change of the
 display size also ends a request in progress without a result.
 
-When the user closes the system confirmation without answering, the controller
-reports `OneTapLocationDiagnostic.tapWithoutAuthorization`. The plugin tells
-the confirmation apart from other screens that pause the app, such as a
-permission dialog of another plugin, by the activity that the system opens;
+When the system confirmation ends without an answer reaching the app, the
+controller reports `OneTapLocationDiagnostic.tapWithoutAuthorization`. That
+covers a confirmation the user closes without answering and, on builds of the
+system permission UI that report nothing for a refusal, one the user refuses:
+the reference for `LocationButtonClient.onPermissionResult` documents a refusal
+as giving no answer, while an Android 17 emulator reported it as a denial. The
+plugin tells the confirmation apart from other screens that pause the app, such
+as a permission dialog of another plugin, by the activity that the system
+opens;
 where that activity cannot be identified, such screens report the diagnostic
 as well. The diagnostic is not reported while several buttons are shown,
 because the tapped one is unknown.
@@ -488,10 +494,15 @@ Once the user has denied access twice, the system denies later taps without
 showing its confirmation, and the user has to allow location access for the app
 in the system settings.
 
+Android 17 has no shipping hardware yet, so this behaviour was measured on an
+emulator. The system permission UI is a module that Android updates separately
+from the Android version, and its behaviour can differ between builds.
+
 ## Google Play location policy
 
-Google Play has announced location rules that take effect on January 27, 2027.
-This section summarizes the pages listed below as they read on September 16,
+Google Play has announced location rules that take effect on January 27, 2027,
+with sixty-day self extensions available in the Play Console.
+This section summarizes the pages listed below as they read on December 7,
 2026. The pages, not this summary, define the policy, and the date has moved
 before: in early August 2026, the preview gave October 28, 2026.
 
@@ -515,7 +526,7 @@ Two rules apply at any target API level. The policy allows
 `ACCESS_FINE_LOCATION` only for features that approximate location cannot
 serve; features that work with approximate location use
 `ACCESS_COARSE_LOCATION` only. The help article also requires a Play Console
-declaration, available from November 2026, from apps that request
+declaration, available from December 2026, from apps that request
 `ACCESS_FINE_LOCATION`. The policy adds that apps requesting location
 permissions, including the location button, go through a declaration process
 and review. Neither page says whether an app that declares
@@ -551,6 +562,7 @@ Sources:
 * [Preview: Permissions and APIs that Access Sensitive Information](https://support.google.com/googleplay/android-developer/answer/16909972), and its [copy of August 2, 2026](https://web.archive.org/web/20260802124115/https://support.google.com/googleplay/android-developer/answer/16909972?hl=en)
 * [Target API level requirements for Google Play apps](https://support.google.com/googleplay/android-developer/answer/11926878)
 * [Request session-based location access with the location button](https://developer.android.com/guide/topics/permissions/private-alternatives/location-button)
+* [`LocationButtonClient`](https://developer.android.com/reference/android/app/permissionui/LocationButtonClient)
 * [`usesPermissionFlags`](https://developer.android.com/reference/android/R.attr#usesPermissionFlags)
 
 ## iOS setup
@@ -563,18 +575,24 @@ The plugin requires iOS 15 or later. Set the iOS deployment target of the
 platform :ios, '15.0'
 ```
 
-Xcode 27 builds for iOS 15 and later, while the Flutter pod still targets
-iOS 13, so `pod install` leaves a target that Xcode rejects with "The iOS
-deployment target 'IPHONEOS_DEPLOYMENT_TARGET' is set to 13.0". Until the
-Flutter pod moves, raise every pod target in the `post_install` hook that
-`flutter create` writes into `ios/Podfile`:
+Xcode 27 builds for iOS 15 and later. The Flutter pod of recent Flutter
+versions targets iOS 15 as well, and `flutter_additional_ios_build_settings`
+lets a pod that asks for less inherit the deployment target of the project, so
+the `post_install` hook that `flutter create` writes into `ios/Podfile` is
+enough. On a Flutter whose pod still targets iOS 13, `pod install` leaves a
+target that Xcode rejects with "The iOS deployment target
+'IPHONEOS_DEPLOYMENT_TARGET' is set to 13.0"; raise the pods that ask for less
+than 15 in that hook, and leave the pods that ask for more alone:
 
 ```ruby
 post_install do |installer|
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)
     target.build_configurations.each do |config|
-      config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+      pod_target = config.build_settings['IPHONEOS_DEPLOYMENT_TARGET']
+      if pod_target.nil? || pod_target.to_f < 15.0
+        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+      end
     end
   end
 end

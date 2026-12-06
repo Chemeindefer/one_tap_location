@@ -21,7 +21,7 @@ screenshots:
     path: doc/screenshots/03_ios_result.png
   - description: "On Android 17 the system draws the location button above all Flutter content."
     path: doc/screenshots/04_android_system_button.png
-  - description: "Android 17 consent: one-time precise access, kept only until you close the app."
+  - description: "Android 17 consent: one-time precise access, revoked a while after the app goes to background."
     path: doc/screenshots/05_android_consent.png
   - description: "Android 7–16: the package draws a fallback button with the same sizes and opens the standard dialog."
     path: doc/screenshots/06_android_fallback.png
