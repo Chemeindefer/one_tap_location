@@ -2463,6 +2463,61 @@ void main() {
       }
     }, variant: onAndroid);
 
+    testWidgets('draws the location icon of the system button', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        buildButton(
+          wrap: (Widget button) =>
+              Center(child: SizedBox(width: 320, height: 64, child: button)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // The icon is drawn on a grid of 960 units across its shorter side, so
+      // that it keeps the proportions of the system icon at every size. The
+      // reference images are not compared on a machine other than the one
+      // they were recorded on, so the figures of the grid are held here.
+      final Size size = tester.getSize(fallbackIcon());
+      final double unit = size.shortestSide / 960;
+      final Offset center = size.center(Offset.zero);
+      Rect tick(Offset direction) => Rect.fromCenter(
+        center: center + direction * 398 * unit,
+        width: 80 * unit,
+        height: 80 * unit,
+      );
+      // A Paint holds a stroke width as a 32-bit float, so the widths are
+      // compared at the precision the painter gave them.
+      double asPainted(double width) =>
+          (Paint()..strokeWidth = width).strokeWidth;
+
+      expect(size, const Size.square(24));
+      expect(
+        fallbackIcon(),
+        paints
+          ..rect(rect: tick(const Offset(0, -1)), color: _defaultForeground)
+          ..rect(rect: tick(const Offset(1, 0)), color: _defaultForeground)
+          ..rect(rect: tick(const Offset(0, 1)), color: _defaultForeground)
+          ..rect(rect: tick(const Offset(-1, 0)), color: _defaultForeground)
+          ..circle(
+            x: center.dx,
+            y: center.dy,
+            radius: 319 * unit,
+            strokeWidth: asPainted(78 * unit),
+            style: PaintingStyle.stroke,
+            color: _defaultForeground,
+          )
+          ..circle(
+            x: center.dx,
+            y: center.dy,
+            radius: 120 * unit,
+            strokeWidth: asPainted(80 * unit),
+            style: PaintingStyle.stroke,
+            color: _defaultForeground,
+          ),
+      );
+    }, variant: onAndroid);
+
     testWidgets('sizes its icon by its shorter side without a label', (
       WidgetTester tester,
     ) async {
@@ -2591,6 +2646,39 @@ void main() {
         );
         expect(icon.width, 20, reason: 'width $width');
       }
+    }, variant: onAndroid);
+
+    testWidgets('shortens a label too long for the button, on one line', (
+      WidgetTester tester,
+    ) async {
+      Future<Size> labelSize(double width) async {
+        await tester.pumpWidget(
+          buildButton(
+            wrap: (Widget button) => Center(
+              child: SizedBox(width: width, height: 48, child: button),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        return tester.getSize(find.text('Precise location'));
+      }
+
+      final Size roomy = await labelSize(320);
+      final Size cramped = await labelSize(120);
+
+      // The label keeps the one line the button is tall enough for, and takes
+      // only the width it is left.
+      expect(cramped.height, roomy.height);
+      expect(cramped.width, lessThan(roomy.width));
+
+      // Whether the end of the label is replaced by an ellipsis or cut off is
+      // settled by glyphs the host font supplies, which the reference images
+      // record on one machine and no other test can see, so the contract is
+      // read from the widget instead.
+      final Text label = tester.widget<Text>(find.text('Precise location'));
+      expect(label.maxLines, 1);
+      expect(label.softWrap, isFalse);
+      expect(label.overflow, TextOverflow.ellipsis);
     }, variant: onAndroid);
 
     testWidgets('applies the style to the fallback button', (
