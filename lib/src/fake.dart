@@ -225,10 +225,10 @@ final class FakeLocationRequest {
   /// Ends the request without a result, and the controller of the button
   /// reports [OneTapLocationDiagnostic.tapWithoutAuthorization].
   ///
-  /// On a device, a tap ends this way when the user closes the confirmation of
-  /// the system button on Android without answering it, when the permission
-  /// request of the fallback button is interrupted before the user answers, and
-  /// when a tap on iOS does not grant access. On iOS, access that is granted
+  /// On a device, a tap ends this way when the confirmation of the system
+  /// button on Android ends without an answer reaching the app, when the
+  /// permission request of the fallback button is interrupted before the user
+  /// answers, and when a tap on iOS does not grant access. On iOS, access that is granted
   /// later still produces a result for that tap; to test the app in that case,
   /// tap the button again and answer the new request.
   ///

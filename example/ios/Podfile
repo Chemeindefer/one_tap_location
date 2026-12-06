@@ -38,9 +38,14 @@ end
 post_install do |installer|
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)
-    # Xcode 27 no longer builds for iOS 13, which the Flutter pod still targets.
+    # Xcode 27 no longer builds for iOS 13, which the Flutter pod targeted
+    # before 3.47. Raise the pods that ask for less, and leave alone the pods
+    # that ask for more.
     target.build_configurations.each do |config|
-      config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+      pod_target = config.build_settings['IPHONEOS_DEPLOYMENT_TARGET']
+      if pod_target.nil? || pod_target.to_f < 15.0
+        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+      end
     end
   end
 end

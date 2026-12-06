@@ -363,7 +363,8 @@ location is restricted to the system button (see [Availability](#availability)):
   continues as described for approximate location. On Android 7 to 10, Back
   does not close the dialog.
 * When the request does not reach the user, because another permission request
-  is in progress, the controller reports
+  is in progress, or when the activity that shows the dialog goes away before
+  the user answers, the controller reports
   `OneTapLocationDiagnostic.tapWithoutAuthorization`.
 
 ## Other location packages
@@ -442,9 +443,9 @@ the size of the system button with the default style, so set it when the app
 uses another label, icon or font size. Stand-ins resemble the fallback button,
 so golden files show the layout of the app, not the look of the system buttons.
 
-With a `result`, a tap reports it once the tap has been handled. Without one,
-each tap adds a request to `location.requests`, oldest first, and the request
-stays pending until the test answers it with `complete` or `dismiss`. Calling
+Each tap adds a request to `location.requests`, oldest first. With a `result`,
+the request reports it once the tap has been handled; without one, it stays
+pending until the test answers it with `complete` or `dismiss`. Calling
 `grantAccess` before `complete` lets the test check the app while the position
 is determined. The button receives each of these calls right away; pump a frame
 to see its effect.

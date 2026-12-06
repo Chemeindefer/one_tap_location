@@ -158,7 +158,8 @@ final class OneTapLocationController extends ChangeNotifier {
 /// Where the system location button is not available, on Android 7 through 16
 /// and on devices that lack it, the widget shows a fallback button of the same
 /// size instead. By default, the fallback button resembles the system button
-/// and takes its colors from [style] or from the ambient theme;
+/// and takes its colors from [style], or the Material 3 baseline secondary
+/// container in the light or dark form that matches the screen;
 /// [fallbackBuilder] replaces it.
 ///
 /// The fallback button requires the app to declare both

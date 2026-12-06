@@ -274,9 +274,10 @@ class FallbackLocationButton extends StatelessWidget {
 /// while pressed and the typography of its label all follow Material 3, which
 /// is what the system button on Android follows.
 ///
-/// A press does not spread an ink ripple. Material drew that with a fragment
-/// shader that has left the SDK along with it, and the press feedback of the
-/// system button is the corner radius, which this button takes.
+/// A press does not spread an ink ripple. Material draws that with a fragment
+/// shader that ships inside the Material library and that nothing outside it
+/// loads, and the press feedback of the system button is the corner radius,
+/// which this button takes.
 class _FallbackButtonSurface extends StatefulWidget {
   const _FallbackButtonSurface({
     required this.onPressed,

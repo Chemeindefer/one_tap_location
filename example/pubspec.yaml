@@ -23,8 +23,8 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   # The example builds its iOS app with CocoaPods. That is what the checked-in
-  # Xcode project, the Podfile and its lock file, and the workspace the CI job
-  # runs xcodebuild against all are, and the Podfile carries a post_install
+  # Xcode project, the Podfile, and the workspace the CI job runs xcodebuild
+  # against all are, and the Podfile carries a post_install
   # hook that the README asks applications for. Swift Package Manager is on by
   # default, so without this a fresh clone migrates the project on its first
   # build and leaves a diff nobody recorded. This setting is read before the

@@ -2,10 +2,15 @@
 
 Recorded for version: 0.2.0
 
-The nine images that `pubspec.yaml` lists are recorded by hand from the
-example app, whose header carries the version of the package, so a release
-re-records all of them. `test/version_test.dart` fails while the line above
-names a version other than the one the pubspec declares.
+`pubspec.yaml` lists ten images. Nine of them, 01 to 09, are recorded by hand
+from the example app, whose header carries the version of the package, so a
+release re-records all nine. `test/version_test.dart` fails while the line
+above names a version other than the one the pubspec declares.
+
+The tenth, `doc/cover.png`, is drawn rather than recorded, so no version in it
+ages and the stamp above does not cover it. It states the Google Play date in
+its own pixels, so check that against the policy section of the README
+whenever that date moves.
 
 ## Where each one comes from
 
