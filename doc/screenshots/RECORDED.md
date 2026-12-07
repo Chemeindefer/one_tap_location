@@ -30,8 +30,12 @@ and 08 are for.
 
 ## The status bar
 
-Both platforms are put in their demo state, so that nothing of the machine
-that recorded them is in the image and every image reads 9:41.
+Both platforms are put in their demo state, so that every status bar reads
+9:41 and carries the same signal and battery. The demo state reaches the
+status bar and nothing further. A result card renders the position's own
+timestamp, which on a simulator and on a mocked provider is the clock of the
+machine that recorded it, so 03, 08 and 09 carry that clock beside a status
+bar that reads 9:41.
 
 ```
 xcrun simctl status_bar "$UDID" override --time 09:41 \
