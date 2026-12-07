@@ -12,11 +12,21 @@ const Map<String, String> versionedFiles = <String, String>{
   'ios/one_tap_location.podspec': r"^\s*s\.version\s*=\s*'(\S+)'$",
   'example/lib/src/plugin_version.dart':
       r"^const String pluginVersion = '(\S+)';$",
-  // The screenshots carry the version in the header of the example, so a
-  // release re-records them. The stamp is what makes a release that forgets
-  // them fail here instead of on pub.dev.
-  'doc/screenshots/RECORDED.md': r'^Recorded for version: (\S+)$',
 };
+
+/// The file that stamps the version the screenshots were recorded at, and the
+/// pattern that reads it.
+///
+/// The screenshots carry the version in the header of the example, and they
+/// are recorded by hand on three devices, so they are re-recorded when the
+/// minor series moves rather than at every release: a patch changes nothing
+/// they show. The stamp is what makes a release that moves the series and
+/// forgets them fail here instead of on pub.dev.
+const String screenshotStampFile = 'doc/screenshots/RECORDED.md';
+const String screenshotStampPattern = r'^Recorded for version: (\S+)$';
+
+/// The major and minor of a version, which is the series it belongs to.
+String series(String version) => version.split('.').take(2).join('.');
 
 void main() {
   test('every file that carries the version agrees with the pubspec', () {
@@ -50,6 +60,37 @@ void main() {
         reason: '${entry.key} is not at the version of the pubspec',
       );
     }
+  });
+
+  test('the screenshots were recorded in the series being released', () {
+    final String pubspec = File('pubspec.yaml').readAsStringSync();
+    final String version = RegExp(
+      r'^version: (\S+)$',
+      multiLine: true,
+    ).firstMatch(pubspec)!.group(1)!;
+
+    final File file = File(screenshotStampFile);
+    expect(
+      file.existsSync(),
+      isTrue,
+      reason: '$screenshotStampFile is missing',
+    );
+    final RegExpMatch? found = RegExp(
+      screenshotStampPattern,
+      multiLine: true,
+    ).firstMatch(file.readAsStringSync());
+    expect(
+      found,
+      isNotNull,
+      reason: 'no version found in $screenshotStampFile',
+    );
+    expect(
+      series(found!.group(1)!),
+      series(version),
+      reason:
+          'the screenshots were recorded in another series than the one being '
+          'released; record them again',
+    );
   });
 
   test('the changelog has an entry for the version of the pubspec', () {
