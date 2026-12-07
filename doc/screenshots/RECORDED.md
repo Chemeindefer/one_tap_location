@@ -4,10 +4,12 @@ Recorded for version: 0.2.0
 
 `pubspec.yaml` lists ten images. Nine of them, 01 to 09, are recorded by hand
 from the example app, whose header carries the version of the package, so the
-nine are recorded again when the minor series moves. A patch release changes
-nothing they show, and the line above goes on naming the release they were
-recorded at. `test/version_test.dart` fails while that line names a series
-other than the one the pubspec declares.
+nine are recorded again when the minor series moves rather than at every
+release. The header is what this costs: through a series the images name the
+release they were recorded at, which is the one the line above names, and not
+the patch being published. A patch that changes anything else they show is
+recorded again regardless. `test/version_test.dart` fails while that line
+names a series other than the one the pubspec declares.
 
 The tenth, `doc/cover.png`, is drawn rather than recorded, so no version in it
 ages and the stamp above does not cover it. It states the Google Play date in

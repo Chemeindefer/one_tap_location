@@ -26,8 +26,9 @@ jobs:
   dart:
     # The lowest Flutter the pubspec allows. The formatter check lives here
     # because the repository is formatted with the Dart of Flutter 3.44; the
-    # Dart of 3.47 formats four test files differently. Both the check and
-    # this version move when the package moves to a newer Flutter.
+    # Dart of 3.47 lays several of its files out differently. Both the check
+    # and this version move when the package moves to a newer Flutter, and
+    # whoever moves them reformats with the new Dart and reads the diff.
     name: Dart on the lowest supported Flutter
     runs-on: ubuntu-latest
     steps:
