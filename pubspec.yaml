@@ -1,6 +1,6 @@
 name: one_tap_location
 description: "One tap gets the location: the Android 17 system location button, the iOS CLLocationButton, a fallback on Android 7–16. Google Play will require it for one-time precise location."
-version: 0.2.0
+version: 0.2.1
 repository: https://github.com/Chemeindefer/one_tap_location
 issue_tracker: https://github.com/Chemeindefer/one_tap_location/issues
 topics:

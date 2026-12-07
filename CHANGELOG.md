@@ -1,3 +1,29 @@
+## 0.2.1
+
+* Fixes a build that fails before it starts, on an application whose Android
+  Gradle plugin is older than the 9.3.1 that 0.2.0 named on its own buildscript
+  classpath. A Kotlin build script is compiled against that classpath and run
+  against the plugin that the application applies, so naming a newer one bound
+  this package's script to a type that Android Gradle plugin 9.0.1, 9.1.0 and
+  9.1.1 do not carry, and Gradle stopped while it configured the build:
+
+  ```
+  class com.android.build.gradle.internal.api.DefaultAndroidSourceSet_Decorated
+  cannot be cast to class com.android.build.api.dsl.AndroidLibrarySourceSet
+  ```
+
+  An application names its Android Gradle plugin in its own
+  `android/settings.gradle.kts`, and upgrading Flutter does not rewrite it, so
+  this reached an application created with Flutter 3.44, whose templates write
+  9.0.1, and any application that had not raised the version since. The script
+  now names no Android Gradle plugin at all, and compiles against whichever one
+  the application applies. 0.1.3 and the versions before it named 9.0.1.
+* The continuous integration now builds an application created by the lowest
+  Flutter the pubspec allows, with the Android Gradle plugin, the Kotlin plugin
+  and the Gradle that its templates write. The example in this repository
+  carries the versions the current templates write, and against a package that
+  names one of them cannot show a mismatch with an older one.
+
 ## 0.2.0
 
 * Draws the fallback button on Android 7-16 without Material.
