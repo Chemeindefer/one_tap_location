@@ -77,7 +77,57 @@ jobs:
         working-directory: example
 
   android:
-    name: Android unit tests and build
+    # A fresh application, created by the pinned Flutter, so that the Android
+    # Gradle plugin, the Kotlin plugin and the Gradle its templates write are
+    # the ones the build runs against. An application keeps whatever its
+    # android directory was created with, because upgrading Flutter does not
+    # rewrite it, and the example below carries the newer versions that the
+    # current templates write. Pinning Flutter alone would not reach an older
+    # one: these three live in the application, not in the SDK.
+    name: Android on the lowest supported Flutter
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: '3.44.0'
+          cache: true
+      - name: Create an application and depend on the package
+        run: |
+          flutter create --platforms=android --org com.example consumer
+          cd consumer
+          flutter pub add "one_tap_location:{\"path\":\"$GITHUB_WORKSPACE\"}"
+          echo '--- the toolchain this Flutter wrote:'
+          grep -E 'com\.android\.application|org\.jetbrains\.kotlin\.android' android/settings.gradle.kts
+          grep distributionUrl android/gradle/wrapper/gradle-wrapper.properties
+        working-directory: ${{ runner.temp }}
+      - name: Generate the Android build files
+        run: flutter build apk --debug --config-only
+        working-directory: ${{ runner.temp }}/consumer
+      # assembleDebug on the plugin builds the archive an application resolves,
+      # and it is the step that reads the plugin's own build script against the
+      # application's Android Gradle plugin.
+      - name: Test the plugin and build the application
+        run: >-
+          ./gradlew --no-daemon
+          :one_tap_location:testDebugUnitTest
+          :one_tap_location:assembleDebug
+          :app:processDebugMainManifest
+          :app:processDebugResources
+          :app:compileDebugSources
+        working-directory: ${{ runner.temp }}/consumer/android
+
+  android-stable:
+    # The example, which carries the toolchain the current templates write.
+    name: Android unit tests and build on the current stable Flutter
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -117,7 +167,30 @@ jobs:
         working-directory: example/android
 
   ios:
-    name: iOS unit tests
+    # A device build. The simulator build at this version passes every
+    # architecture to a single lipo -verify_arch call, which the lipo of
+    # Xcode 27 refuses, and an application with no plugins at all fails the
+    # same way; the simulator build and the unit tests run on the current
+    # stable below.
+    name: iOS on the lowest supported Flutter
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: '3.44.0'
+          cache: true
+      - run: flutter pub get
+        working-directory: example
+      - name: Build for a device
+        run: flutter build ios --no-codesign
+        working-directory: example
+
+  ios-stable:
+    name: iOS unit tests on the current stable Flutter
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
