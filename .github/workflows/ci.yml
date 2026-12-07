@@ -106,9 +106,12 @@ jobs:
           flutter create --platforms=android --org com.example consumer
           cd consumer
           flutter pub add "one_tap_location:{\"path\":\"$GITHUB_WORKSPACE\"}"
+          # Printed so the log says which three versions the build ran
+          # against. A template that stops matching is worth seeing, but it is
+          # the build that decides the job, not this echo.
           echo '--- the toolchain this Flutter wrote:'
-          grep -E 'com\.android\.application|org\.jetbrains\.kotlin\.android' android/settings.gradle.kts
-          grep distributionUrl android/gradle/wrapper/gradle-wrapper.properties
+          grep -E 'com\.android\.application|org\.jetbrains\.kotlin\.android' android/settings.gradle.kts || echo 'no plugin versions matched; the template may have changed shape'
+          grep distributionUrl android/gradle/wrapper/gradle-wrapper.properties || echo 'no distributionUrl matched'
         working-directory: ${{ runner.temp }}
       - name: Generate the Android build files
         run: flutter build apk --debug --config-only
