@@ -23,6 +23,10 @@
   and the Gradle that its templates write. The example in this repository
   carries the versions the current templates write, and against a package that
   names one of them cannot show a mismatch with an older one.
+* Says in the Android setup section that `compileSdk` 36 is the floor, not
+  only what an application may keep: below it `:app:checkDebugAarMetadata`
+  fails and names this package. The paragraph above it already said as much
+  about `minSdk`.
 
 ## 0.2.0
 

@@ -457,9 +457,12 @@ is `flutter.minSdkVersion` gets 24 from Flutter 3.44; a lower `minSdk` fails
 the build when the manifests are merged.
 
 The system location button is available on Android 17 (API level 37) and
-later. The plugin compiles against API level 36, so an app can keep
-`compileSdk` 36 unless it declares the `onlyForLocationButton` flag described
-in [Google Play location policy](#google-play-location-policy).
+later. The plugin compiles against API level 36, so an app reaches the button
+with `compileSdk` 36 and needs 37 only to declare the `onlyForLocationButton`
+flag described in [Google Play location policy](#google-play-location-policy).
+It does need 36. An app whose `compileSdk` is `flutter.compileSdkVersion` gets
+36 from Flutter 3.44; a lower one fails `:app:checkDebugAarMetadata`, which
+names the plugin and the level it asks for.
 
 Declare the location permissions in `android/app/src/main/AndroidManifest.xml`:
 
