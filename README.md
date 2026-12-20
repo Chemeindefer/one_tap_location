@@ -386,8 +386,8 @@ What the packages share is the `onlyForLocationButton` flag described in
   only, whatever the target API level of the app: `ACCESS_FINE_LOCATION` is
   denied and `ACCESS_COARSE_LOCATION` granted. An app that needs precise
   location for another feature declares `ACCESS_FINE_LOCATION` without the
-  flag, which the policy allows only for a core, ongoing feature that neither
-  the location button nor approximate location can serve.
+  flag, which the policy allows only for a core, persistent feature that
+  neither the location button nor approximate location can serve.
 * While access granted through the system button lasts, every package sees
   it. Android grants the permission to the app, not to the caller, so once a
   tap has granted precise access, `Permission.location.status` reports it as
@@ -505,7 +505,7 @@ Android version, and its behaviour can differ between builds.
 
 Google Play has announced location rules that take effect on January 27, 2027,
 with sixty-day self extensions available in the Play Console. This section
-summarizes the pages listed below as they read on December 7, 2026. The pages,
+summarizes the pages listed below as they read on December 20, 2026. The pages,
 not this summary, define the policy, and the date has moved before: in early
 August 2026, the preview gave October 28, 2026.
 
@@ -516,26 +516,31 @@ For apps that target Android 17 (API level 37) or later:
   with a location or filling in an address, must use the system location
   button and declare `ACCESS_FINE_LOCATION` with the `onlyForLocationButton`
   flag. Updates of apps that do not comply may be rejected.
-* `ACCESS_FINE_LOCATION` without the flag is allowed only for a core, ongoing
-  feature, such as turn-by-turn navigation, that neither the location button
-  nor approximate location can serve.
 
-The button rules apply once an app targets API level 37. Google Play has not
-announced when it will require that target level. Apps created from the Flutter
-template take `targetSdk` from the Flutter version that builds them, so
-upgrading Flutter can raise it.
+The button rules apply once an app targets API level 37. Google has said on
+its developer blog that Play will require that target level in August 2027,
+and names no day within the month. The Play Console page that carries the
+target API level requirements does not mention API level 37, and still gives
+API level 36 as the floor for new apps and updates. Apps created from the
+Flutter template take `targetSdk` from the Flutter version that builds them,
+so upgrading Flutter can raise it.
 
 Two rules apply at any target API level. The policy allows
 `ACCESS_FINE_LOCATION` only for features that approximate location cannot
-serve; features that work with approximate location use
-`ACCESS_COARSE_LOCATION` only. The help article also requires a Play Console
+serve, and the help article adds the location button to that test for an app
+that targets API level 37 or later: it allows the permission without the flag
+only for a core, persistent feature, such as turn-by-turn navigation, that
+neither a one-time button nor approximate location can serve, and asks the
+developer to justify it. Features that work with approximate location use
+`ACCESS_COARSE_LOCATION` only. The article also requires a Play Console
 declaration, available from December 2026, from apps that request
 `ACCESS_FINE_LOCATION`. The policy adds that apps requesting location
 permissions, including the location button, go through a declaration process
 and review. Neither page says whether an app that declares
 `ACCESS_FINE_LOCATION` only with the flag has to complete the declaration.
 
-An app in the first case declares in `android/app/src/main/AndroidManifest.xml`:
+An app that the button rule covers declares in
+`android/app/src/main/AndroidManifest.xml`:
 
 ```xml
 <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
@@ -547,9 +552,7 @@ An app in the first case declares in `android/app/src/main/AndroidManifest.xml`:
 It also sets `compileSdk` to 37 or later: the Android 16 SDK platforms do not
 define the flag, and the build fails with an AAPT error. The Android Gradle
 plugin supports API level 37 from version 9.1.1; the version 9.0.1 of the
-Flutter 3.44 template builds but prints a warning. The help article shows
-`android:onlyForLocationButton="true"` instead, but Android defines no attribute
-of that name; the flag is a value of `android:usesPermissionFlags`.
+Flutter 3.44 template builds but prints a warning.
 
 With the flag, the system location button still grants precise location,
 while the permission dialog offers approximate location only, whatever the
@@ -564,6 +567,7 @@ Sources:
 * [Minimum Scope: Foreground Location Access and the Location Button](https://support.google.com/googleplay/android-developer/answer/17033915)
 * [Preview: Permissions and APIs that Access Sensitive Information](https://support.google.com/googleplay/android-developer/answer/16909972), and its [copy of August 2, 2026](https://web.archive.org/web/20260802124115/https://support.google.com/googleplay/android-developer/answer/16909972?hl=en)
 * [Target API level requirements for Google Play apps](https://support.google.com/googleplay/android-developer/answer/11926878)
+* [Prepare your app for the resizability and orientation changes in Android 17](https://android-developers.googleblog.com/2026/02/prepare-your-app-for-resizability-and.html)
 * [Request session-based location access with the location button](https://developer.android.com/guide/topics/permissions/private-alternatives/location-button)
 * [`LocationButtonClient`](https://developer.android.com/reference/android/app/permissionui/LocationButtonClient)
 * [`usesPermissionFlags`](https://developer.android.com/reference/android/R.attr#usesPermissionFlags)
